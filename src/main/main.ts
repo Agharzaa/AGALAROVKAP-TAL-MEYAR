@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { LedgerClient } from './ledger-client.js';
 import { createMainWindow } from './window.js';
 
+// Refuse smoke mode before setting paths, opening the database or creating a window.
+if (process.env.MEYAR_SMOKE && !process.env.MEYAR_DATA_DIR?.trim()) {
+  console.error('MEYAR_SMOKE üçün ayrıca MEYAR_DATA_DIR açıq verilməlidir.');
+  app.exit(1);
+}
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const rendererFile = path.resolve(here, '../../../web/index.html');
 const preloadFile = path.join(here, '../preload/preload.cjs');
