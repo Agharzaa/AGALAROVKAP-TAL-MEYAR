@@ -708,32 +708,45 @@ export function vatStep(
       }
       // The VAT of the invoice itself: 241's debit less what was taken back to it from 521.01.
       const invoiceVat = debit - (offset0?.dt ?? 0n);
-      // What was paid by the month's end (QERARLAR 2026-11-01 §9): the invoice's settled share —
-      // the base and the VAT, from the bank or the VAT deposit alike — times its VAT, pro rata.
-      // Paid in full: offset in full in the month of the payment; paid in part: the same part.
-      let paid = 0n;
-      const key = db.get(
-        `SELECT account, SUM(debit) AS d, SUM(credit) AS c, SUM(cur_dt) AS cd, SUM(cur_kt) AS ck
-       FROM registers WHERE company_id=? AND account IN (${payables.map(() => '?').join(',') || "''"})
-         AND s1=? AND s2=? AND s3=? AND month<=? GROUP BY account ORDER BY SUM(credit) DESC LIMIT 1`,
+      // QERARLAR 2026-12-16 (T1): only money (22x) or an applied advance (243) is payment.
+      // Keep supplier returns: their base and VAT lines settle 531, while the credit of 241
+      // is deducted below. The return must credit this invoice's 241 in the same entry.
+      // Refunds reduce payments; signed amounts keep storno effective on both sides.
+      const settled = db.get(
+        `SELECT COALESCE(SUM(a),0) AS a, COALESCE(SUM(cur),0) AS cur FROM (
+           SELECT p.amount AS a, p.dt_cur AS cur FROM postings p
+           WHERE p.company_id=? AND p.dt_account IN (${payables.map(() => '?').join(',') || "''"})
+             AND p.dt_s1=? AND p.dt_s2=? AND p.dt_s3=? AND p.date<=?
+             AND (p.kt_account LIKE '22%' OR p.kt_account LIKE '243%' OR EXISTS (
+               SELECT 1 FROM postings r WHERE r.company_id=p.company_id AND r.entry_id=p.entry_id
+                 AND r.dt_account=p.dt_account AND r.dt_s1=p.dt_s1
+                 AND r.dt_s2=p.dt_s2 AND r.dt_s3=p.dt_s3
+                 AND r.kt_account='241' AND r.kt_s1=p.dt_s1 AND r.kt_s2=p.dt_s3
+             ))
+           UNION ALL
+           SELECT -p.amount AS a, -p.kt_cur AS cur FROM postings p
+           WHERE p.company_id=? AND p.kt_account IN (${payables.map(() => '?').join(',') || "''"})
+             AND p.kt_s1=? AND p.kt_s2=? AND p.kt_s3=? AND p.date<=?
+             AND (p.dt_account LIKE '22%' OR p.dt_account LIKE '243%')
+         )`,
         companyId,
         ...payables,
         String(inv.partner_id),
         String(inv.contract_id),
         document,
-        month,
-      );
-      if (key) {
-        // The invoice's own amount is owed; more on the credit side is money back (a refund).
-        const cur = inv.currency !== 'AZN';
-        const owed = (cur ? inv.total : inv.total_azn) as bigint;
-        const [d, c] = cur
-          ? [key.cd as bigint, key.ck as bigint]
-          : [key.d as bigint, key.c as bigint];
-        const settled = d - (c > owed ? c - owed : 0n);
-        const share = settled < owed ? settled : owed;
-        paid = owed > 0n && share > 0n ? roundHalfAwayFromZero(invoiceVat * share, owed) : 0n;
-      }
+        end,
+        companyId,
+        ...payables,
+        String(inv.partner_id),
+        String(inv.contract_id),
+        document,
+        end,
+      )!;
+      const cur = inv.currency !== 'AZN';
+      const owed = (cur ? inv.total : inv.total_azn) as bigint;
+      const amount = (cur ? settled.cur : settled.a) as bigint;
+      const share = amount < owed ? amount : owed;
+      let paid = owed > 0n && share > 0n ? roundHalfAwayFromZero(invoiceVat * share, owed) : 0n;
       if (paid > invoiceVat) paid = invoiceVat;
       seen = {
         invoiceId: String(inv.id),

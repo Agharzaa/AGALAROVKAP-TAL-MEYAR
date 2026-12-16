@@ -564,3 +564,12 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 
 5. **Kart səviyyələrlə açılır:** (alt hesab, bir neçəsi olanda) → kontragent → müqavilə → hesablaşma sənədi (qaimə) → onu hərəkət etdirən sənədlər, hər sətirdə əvvələ saldo, Debet, Kredit, sonuna saldo; ⊞ / ⊟ ilə. Bir sənəd bir sətirdir — müxabir hesablar (721, 241) yoxdur.
 6. **"Müxabir hesablarla"** seçimi 1C 8.3 kartını (§1–§4) göstərir. Excel görünən rejimlə.
+
+## 2026-12-16 — T1: alış ƏDV-si üçün real ödəniş
+
+İstifadəçinin 16.12.2026 tarixli təsdiqi; 2026-11-01 §9-un ödənilmiş pay qaydasını dəqiqləşdirir.
+
+- Alış ƏDV-si yalnız qaiməyə bağlı real ödənişlə əvəzləşir: Dt 531 / Kt 22x (bank, kassa, depozit) və ya Dt 531 / Kt 243 (avansın əvəzləşdirilməsi). Pulsuz Dt 531 / Kt 721 və digər qeyri-pul borc silinmələri ödəniş deyil.
+- Təchizatçıya mal qaytarması əvvəlki kimi nəzərə alınır: eyni yazılışda həmin qaimənin 241 hesabını kreditləyən qaytarmanın əsas və ƏDV hissəsi 531 üzrə hesablaşmaya daxildir; qaytarılan ƏDV əvəzləşdiriləcək məbləğdən çıxılır.
+- Tam ödənişdə tam, hissəli ödənişdə ödənilən paya uyğun ƏDV; geri qaytarılan pul və ödənişin stornosu ödənilmiş payı azaldır. Valyuta qaiməsində pay qaimənin valyuta məbləği ilə hesablanır, məzənnə fərqi ödəniş deyil.
+- DVX təsdiqi və əvvəlki əvəzləşdirmənin geri alınması qaydaları qüvvədədir. Bu, istifadəçinin təsdiqlədiyi uçot qaydasıdır; qanun maddəsinə uyğunluğunu mühasib təsdiqləməlidir.

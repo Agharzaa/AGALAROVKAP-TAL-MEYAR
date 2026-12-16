@@ -175,6 +175,100 @@ test('2026-11-01 §9: paid in part — the same part of the VAT is offset, the r
   assert.equal(left241(f, inv.id), 0n);
 });
 
+test('T1: a non-cash write-off of 531 is not a VAT payment, including beside a real payment', (t) => {
+  const { f, bankK, buy, confirmed, pay, supplier, contract } = setup(t);
+  const inv = buy('2026-09-05', 'MT2609001');
+  confirmed('MT2609001', '2026-09-05');
+  f.operation('2026-09-06', [
+    f.line(
+      '531.01',
+      [supplier, contract, `invoice:${inv.id}`],
+      '721',
+      [f.item('expenseItem', 'Ofis xərcləri')],
+      '2950',
+    ),
+  ]);
+  assert.deepEqual(vat(f, '2026-09'), []);
+  pay('2026-09-10', bankK, '2950', 'out', inv.id);
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '450.00']]);
+  close(f, '2026-09');
+  assert.equal(left241(f, inv.id), 45000n);
+});
+
+test('T1: cash payments qualify and a cancelled payment no longer qualifies', (t) => {
+  const { f, bankK, buy, confirmed, pay, supplier, contract } = setup(t);
+  const inv = buy('2026-09-05', 'MT2609001');
+  confirmed('MT2609001', '2026-09-05');
+  const payment = pay('2026-09-10', bankK, '5900', 'out', inv.id);
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '900.00']]);
+  f.exec({
+    type: 'bank.cancel',
+    companyId: f.companyId,
+    id: payment.id,
+    version: payment.version!,
+    reason: 'Sınaq: ödəniş ləğv edilir',
+  });
+  assert.deepEqual(vat(f, '2026-09'), []);
+  f.operation('2026-09-11', [f.line('221.01', [f.cashbox()], '223.01', [bankK], '2950')]);
+  f.cash('out', '2026-09-12', f.cashbox(), [
+    f.bankLine('531.01', [supplier, contract, `invoice:${inv.id}`], '2950'),
+  ]);
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '450.00']]);
+});
+
+test('T1: a supplier goods return crediting 241 preserves the remaining VAT offset', (t) => {
+  const { f, bankK, buy, confirmed, pay, supplier, contract } = setup(t);
+  const inv = buy('2026-09-05', 'MT2609001');
+  confirmed('MT2609001', '2026-09-05');
+  pay('2026-09-10', bankK, '2950', 'out', inv.id);
+  const product = String(f.db.get("SELECT s1 FROM registers WHERE account='205' LIMIT 1")!.s1);
+  const rate = String(
+    f.db.get("SELECT s3 FROM registers WHERE account='241' AND s2=? LIMIT 1", `invoice:${inv.id}`)!
+      .s3,
+  );
+  const sk = [supplier, contract, `invoice:${inv.id}`];
+  // Return half: Dt 531 / Kt 205 = 2 500; Dt 531 / Kt 241 = 450.
+  // The other half was paid: only its 450 VAT remains eligible.
+  f.operation('2026-09-12', [
+    f.line('531.01', sk, '205', [product], '2500', { quantity: '5' }),
+    f.line('531.01', sk, '241', [supplier, `invoice:${inv.id}`, rate], '450'),
+  ]);
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '450.00']]);
+  close(f, '2026-09');
+  assert.equal(left241(f, inv.id), 0n);
+});
+
+test('T1: a foreign-currency invoice uses paid currency, excludes write-offs and reverses refunds', (t) => {
+  const { f, supplier } = setup(t);
+  const bank = f.partner('Sınaq bankı', '1000000009');
+  const usd = f.bankAccount(bank, 'AZ12TEST00000000000000000001', '223.02', 'USD');
+  const contract = f.contract(supplier, 'USD-sınaq', 'purchase', 'USD');
+  const product = f.product('Sınaq malı');
+  const inv = f.invoice(
+    'purchase',
+    '2026-09-05',
+    supplier,
+    contract,
+    [{ productId: product, quantity: '1', price: '100' }],
+    { rate: '1.7', eqNumber: 'MT2609002' },
+  ); // USD 118 = AZN 200.60; VAT AZN 30.60
+  dvx(f, [
+    { number: 'MT2609002', date: '2026-09-05', taxId: '1700000012', net: '170.00', vat: '30.60' },
+  ]);
+  const sk = [supplier, contract, `invoice:${inv.id}`];
+  f.bank('out', '2026-09-10', usd, [f.bankLine('531.02', sk, '59')], { rate: '1.8' });
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '15.30']]);
+  f.operation('2026-09-11', [
+    f.line('531.02', sk, '721', [f.item('expenseItem', 'Ofis xərcləri')], '100.30', {
+      dtCurAmount: '59',
+      currency: 'USD',
+    }),
+  ]);
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '15.30']]);
+  f.bank('in', '2026-09-12', usd, [f.bankLine('531.02', sk, '11.8')], { rate: '1.9' });
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '12.24']]);
+});
+
 test('2026-11-01: VAT paid from the current account to the Treasury VAT deposit is recognised and offset', (t) => {
   const { f, buy, confirmed } = setup(t);
   const inv = buy('2026-09-05', 'MT2609001');
