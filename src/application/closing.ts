@@ -525,6 +525,79 @@ export interface VatInvoice {
   amount: Minor;
 }
 
+const payableKey = (account: string, partner: string, contract: string, document: string) =>
+  JSON.stringify([account, partner, contract, document]);
+
+/** Month-end real funding, reallocated between 531 keys without creating a second payment. */
+function purchasePayments(
+  db: Db,
+  companyId: string,
+  chart: Chart,
+  payables: string[],
+  end: string,
+) {
+  const paid = new Map<string, bigint>();
+  const returned = new Map<string, bigint>();
+  const transfers: { from: string; to: string; debit: bigint; credit: bigint }[] = [];
+  const accounts = new Set(payables);
+  const realPayment = (account: string) => /^(22\d|243|244|501|401)(\.|$)/.test(account);
+  const add = (map: Map<string, bigint>, key: string, amount: bigint) =>
+    map.set(key, (map.get(key) ?? 0n) + amount);
+  // Net each document version with its red storno BEFORE allocating transfers. Otherwise a
+  // cancelled payment/transfer could leave money on a downstream invoice. Dates, then journal
+  // insertion and line order, make competing/chained transfers deterministic.
+  for (const r of db.all(
+    `SELECT p.date, p.dt_account, p.dt_s1, p.dt_s2, p.dt_s3,
+       p.kt_account, p.kt_s1, p.kt_s2, p.kt_s3,
+       SUM(p.amount) AS amount, SUM(p.dt_cur) AS dt_cur, SUM(p.kt_cur) AS kt_cur,
+       MAX(EXISTS (
+         SELECT 1 FROM postings v WHERE v.company_id=p.company_id AND v.entry_id=p.entry_id
+           AND v.dt_account=p.dt_account AND v.dt_s1=p.dt_s1
+           AND v.dt_s2=p.dt_s2 AND v.dt_s3=p.dt_s3
+           AND v.kt_account='241' AND v.kt_s1=p.dt_s1 AND v.kt_s2=p.dt_s3
+       )) AS is_return
+     FROM postings p JOIN entries e ON e.id=p.entry_id
+     WHERE p.company_id=? AND p.date<=?
+       AND (p.dt_account IN (${payables.map(() => '?').join(',') || "''"})
+         OR p.kt_account IN (${payables.map(() => '?').join(',') || "''"}))
+     GROUP BY p.date, e.source_type, e.source_id, e.source_version, p.line_no,
+       p.dt_account, p.dt_s1, p.dt_s2, p.dt_s3, p.kt_account, p.kt_s1, p.kt_s2, p.kt_s3
+     ORDER BY p.date, MIN(e.rowid), p.line_no`,
+    companyId,
+    end,
+    ...payables,
+    ...payables,
+  )) {
+    const dt = String(r.dt_account);
+    const kt = String(r.kt_account);
+    const dKey = payableKey(dt, String(r.dt_s1), String(r.dt_s2), String(r.dt_s3));
+    const cKey = payableKey(kt, String(r.kt_s1), String(r.kt_s2), String(r.kt_s3));
+    // Currency invoices are funded in their own currency, never by exchange-rate differences.
+    const debit = (chart.get(dt)?.currency ? r.dt_cur : r.amount) as bigint;
+    const credit = (chart.get(kt)?.currency ? r.kt_cur : r.amount) as bigint;
+    if (accounts.has(dt) && accounts.has(kt)) {
+      if (dKey === cKey) continue;
+      if (debit > 0n && credit > 0n) transfers.push({ from: cKey, to: dKey, debit, credit });
+      else if (debit < 0n && credit < 0n)
+        transfers.push({ from: dKey, to: cKey, debit: -credit, credit: -debit });
+    } else if (accounts.has(dt) && realPayment(kt)) add(paid, dKey, debit);
+    else if (accounts.has(kt) && realPayment(dt)) add(paid, cKey, -credit);
+    else if (accounts.has(dt) && r.is_return === 1n) add(returned, dKey, debit);
+  }
+  // Start with net real payments at this month-end. A transfer can move at most the source's
+  // remaining funded amount; an unpaid source (including 211/721 write-offs) supplies nothing.
+  for (const transfer of transfers) {
+    const available = paid.get(transfer.from) ?? 0n;
+    if (available <= 0n) continue;
+    const used = available < transfer.credit ? available : transfer.credit;
+    add(paid, transfer.from, -used);
+    add(paid, transfer.to, roundHalfAwayFromZero(transfer.debit * used, transfer.credit));
+  }
+  // A goods return retains its previous VAT treatment but is not transferable real funding.
+  for (const [key, amount] of returned) add(paid, key, amount);
+  return paid;
+}
+
 /**
  * The month's purchase VAT offset as "Doldur" computes it (QERARLAR 2026-10-17 §6, 2026-10-30):
  * the closing step, and the VAT offset document (ƏƏ-) when the accountant fills it. `exclude` —
@@ -621,6 +694,9 @@ export function vatStep(
     .all()
     .filter((a) => a.code.startsWith('531') && chart.postable(a.code))
     .map((a) => a.code);
+  const payments = docs.size
+    ? purchasePayments(db, companyId, chart, payables, end)
+    : new Map<string, bigint>();
   let vatTax = '';
   let unconfirmed = 0;
   let unpaid = 0;
@@ -708,43 +784,17 @@ export function vatStep(
       }
       // The VAT of the invoice itself: 241's debit less what was taken back to it from 521.01.
       const invoiceVat = debit - (offset0?.dt ?? 0n);
-      // QERARLAR 2026-12-16 (T1): only money (22x) or an applied advance (243) is payment.
-      // Keep supplier returns: their base and VAT lines settle 531, while the credit of 241
-      // is deducted below. The return must credit this invoice's 241 in the same entry.
-      // Refunds reduce payments; signed amounts keep storno effective on both sides.
-      const settled = db.get(
-        `SELECT COALESCE(SUM(a),0) AS a, COALESCE(SUM(cur),0) AS cur FROM (
-           SELECT p.amount AS a, p.dt_cur AS cur FROM postings p
-           WHERE p.company_id=? AND p.dt_account IN (${payables.map(() => '?').join(',') || "''"})
-             AND p.dt_s1=? AND p.dt_s2=? AND p.dt_s3=? AND p.date<=?
-             AND (p.kt_account LIKE '22%' OR p.kt_account LIKE '243%' OR EXISTS (
-               SELECT 1 FROM postings r WHERE r.company_id=p.company_id AND r.entry_id=p.entry_id
-                 AND r.dt_account=p.dt_account AND r.dt_s1=p.dt_s1
-                 AND r.dt_s2=p.dt_s2 AND r.dt_s3=p.dt_s3
-                 AND r.kt_account='241' AND r.kt_s1=p.dt_s1 AND r.kt_s2=p.dt_s3
-             ))
-           UNION ALL
-           SELECT -p.amount AS a, -p.kt_cur AS cur FROM postings p
-           WHERE p.company_id=? AND p.kt_account IN (${payables.map(() => '?').join(',') || "''"})
-             AND p.kt_s1=? AND p.kt_s2=? AND p.kt_s3=? AND p.date<=?
-             AND (p.dt_account LIKE '22%' OR p.dt_account LIKE '243%')
-         )`,
-        companyId,
-        ...payables,
-        String(inv.partner_id),
-        String(inv.contract_id),
-        document,
-        end,
-        companyId,
-        ...payables,
-        String(inv.partner_id),
-        String(inv.contract_id),
-        document,
-        end,
-      )!;
+      // QERARLAR 2026-12-16 (T1): real funding after invoice-to-invoice reallocations.
       const cur = inv.currency !== 'AZN';
       const owed = (cur ? inv.total : inv.total_azn) as bigint;
-      const amount = (cur ? settled.cur : settled.a) as bigint;
+      const amount = payables.reduce(
+        (sum, account) =>
+          sum +
+          (payments.get(
+            payableKey(account, String(inv.partner_id), String(inv.contract_id), document),
+          ) ?? 0n),
+        0n,
+      );
       const share = amount < owed ? amount : owed;
       let paid = owed > 0n && share > 0n ? roundHalfAwayFromZero(invoiceVat * share, owed) : 0n;
       if (paid > invoiceVat) paid = invoiceVat;

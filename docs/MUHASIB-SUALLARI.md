@@ -468,3 +468,9 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 
 - **Nə soruşulur:** kassa orderlərinin yük testi də CI-da diskdən asılıdır (40 s həddi).
 - **Tövsiyə:** bank kimi CPU vaxtı ilə ölçülsün, hədd 10 s; proqramçı qərar verir. Mühasibə aid deyil.
+
+### 36. Qarşılıqlı silinmə Dt 531 / Kt 211 və alış ƏDV-si — T1, 16.12.2026
+
+- **Nə soruşulur:** alıcı borcu ilə təchizatçı borcunun qarşılıqlı silinməsi alış ƏDV-sinin əvəzləşdirilməsi üçün hansı halda əsas ola bilər? Tətbiq edilən qanun maddəsi, qüvvədə olduğu tarix və tələb olunan sənədlər hansılardır?
+- **Meyar indi:** istifadəçinin 16.12.2026 tarixli təsdiqinə əsasən Dt 531 / Kt 211 real ödəniş sayılmır; bu məbləğin başqa qaiməyə keçirilməsi də ödəniş yaratmır.
+- **Mühasib təsdiqləməlidir:** hüquqi əsas və sənədləşmə yoxlanıldıqdan sonra ayrıca qərar verilməlidir; həmin vaxtadək mövcud qayda saxlanılır.

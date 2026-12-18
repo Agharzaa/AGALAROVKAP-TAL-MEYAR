@@ -216,6 +216,208 @@ test('T1: cash payments qualify and a cancelled payment no longer qualifies', (t
   assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '450.00']]);
 });
 
+function transferSetup(t: Parameters<typeof fixture>[0]) {
+  const s = setup(t);
+  const a = s.buy('2026-09-05', 'MT2609001');
+  const b = s.buy('2026-09-05', 'MT2609002');
+  s.confirmed('MT2609001', '2026-09-05');
+  s.confirmed('MT2609002', '2026-09-05');
+  const key = (id: string) => [s.supplier, s.contract, `invoice:${id}`];
+  const transfer = (amount: string, date = '2026-09-12', from = a.id, to = b.id) =>
+    s.f.operation(date, [s.f.line('531.01', key(to), '531.01', key(from), amount)]);
+  const paid = (month = '2026-09') => {
+    const candidates = doc(s.f, month).candidates;
+    return [a, b].map((inv) => candidates.find((l) => l.invoiceId === inv.id)?.paid ?? '0.00');
+  };
+  return { ...s, a, b, key, transfer, paid };
+}
+
+test('T1 review: a full transfer moves paid VAT from A to B, including after a closing', (t) => {
+  const { f, bankK, pay, a, b, transfer, paid } = transferSetup(t);
+  pay('2026-09-10', bankK, '5900', 'out', a.id);
+  close(f, '2026-09');
+  transfer('5900', '2026-10-02');
+  assert.deepEqual(paid('2026-10'), ['0.00', '900.00']);
+  const proposals = doc(f, '2026-10').proposal;
+  assert.equal(proposals.find((l) => l.invoiceId === a.id)!.amount, '-900.00');
+  assert.equal(proposals.find((l) => l.invoiceId === b.id)!.amount, '900.00');
+  close(f, '2026-10');
+  assert.equal(left241(f, a.id), 90000n);
+  assert.equal(left241(f, b.id), 0n);
+});
+
+test('T1 review: partial transfers move only the paid share and never spend it twice', (t) => {
+  const { bankK, pay, a, transfer, paid } = transferSetup(t);
+  pay('2026-09-10', bankK, '5900', 'out', a.id);
+  transfer('1180');
+  assert.deepEqual(paid(), ['720.00', '180.00']);
+  transfer('1770', '2026-09-13');
+  assert.deepEqual(paid(), ['450.00', '450.00']);
+  transfer('5900', '2026-09-14');
+  assert.deepEqual(paid(), ['0.00', '900.00']);
+});
+
+test('T1 review: unpaid or written-off A cannot fund B; only actual payment can move', (t) => {
+  const { f, bankK, pay, a, key, transfer, paid } = transferSetup(t);
+  f.operation('2026-09-10', [
+    f.line('531.01', key(a.id), '721', [f.item('expenseItem', 'Ofis xərcləri')], '2950'),
+  ]);
+  transfer('5900');
+  assert.deepEqual(paid(), ['0.00', '0.00']);
+  // At month-end only 1 180 is actually paid, despite 5 900 being reallocated.
+  pay('2026-09-15', bankK, '1180', 'out', a.id);
+  assert.deepEqual(paid(), ['0.00', '180.00']);
+});
+
+test('T1 review: an entirely unpaid source and future-month payments do not fund this month', (t) => {
+  const { bankK, pay, a, transfer, paid } = transferSetup(t);
+  transfer('5900');
+  assert.deepEqual(paid(), ['0.00', '0.00']);
+  pay('2026-10-05', bankK, '2950', 'out', a.id);
+  assert.deepEqual(paid(), ['0.00', '0.00']);
+  assert.deepEqual(paid('2026-10'), ['0.00', '450.00']);
+});
+
+test('T1 review: transfer storno restores A; payment storno also removes the transferred funding', (t) => {
+  const { f, bankK, pay, a, transfer, paid } = transferSetup(t);
+  const payment = pay('2026-09-10', bankK, '5900', 'out', a.id);
+  const moved = transfer('2950');
+  assert.deepEqual(paid(), ['450.00', '450.00']);
+  f.exec({
+    type: 'operation.cancel',
+    companyId: f.companyId,
+    id: moved.id,
+    version: moved.version!,
+    reason: 'Sınaq stornosu',
+  });
+  assert.deepEqual(paid(), ['900.00', '0.00']);
+  transfer('5900', '2026-09-13');
+  f.exec({
+    type: 'bank.cancel',
+    companyId: f.companyId,
+    id: payment.id,
+    version: payment.version!,
+    reason: 'Sınaq stornosu',
+  });
+  assert.deepEqual(paid(), ['0.00', '0.00']);
+});
+
+test('T1 review: chained and reverse transfers preserve a single paid amount', (t) => {
+  const { f, bankK, buy, confirmed, pay, a, b, transfer, paid } = transferSetup(t);
+  const c = buy('2026-09-05', 'MT2609003');
+  confirmed('MT2609003', '2026-09-05');
+  pay('2026-09-10', bankK, '5900', 'out', a.id);
+  transfer('5900');
+  transfer('2950', '2026-09-13', b.id, c.id);
+  assert.deepEqual(paid(), ['0.00', '450.00']);
+  assert.equal(doc(f, '2026-09').candidates.find((l) => l.invoiceId === c.id)!.paid, '450.00');
+  transfer('1180', '2026-09-14', b.id, a.id);
+  assert.deepEqual(paid(), ['180.00', '270.00']);
+  assert.equal(doc(f, '2026-09').proposalTotal, '900.00');
+});
+
+for (const account of ['244.01', '501', '401']) {
+  test(`T1 review: ${account} pays the supplier; opposite entries and storno reduce payment`, (t) => {
+    const { f, buy, confirmed, supplier, contract } = setup(t);
+    const inv = buy('2026-09-05', 'MT2609001');
+    confirmed('MT2609001', '2026-09-05');
+    const invoiceKey = [supplier, contract, `invoice:${inv.id}`];
+    let sourceKey: string[];
+    if (account === '244.01') {
+      sourceKey = [
+        f.exec({
+          type: 'employee.save',
+          companyId: f.companyId,
+          name: 'Sınaq əməkdaşı',
+          position: '',
+          fin: '',
+          archived: false,
+        } as never).id,
+      ];
+    } else {
+      const bank = f.partner('Sınaq kreditoru', '1000000009');
+      sourceKey = [bank, f.contract(bank, 'Sınaq krediti', 'loan')];
+    }
+    const payment = f.operation('2026-09-10', [
+      f.line('531.01', invoiceKey, account, sourceKey, '5900'),
+    ]);
+    assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '900.00']]);
+    const refund = f.operation('2026-09-11', [
+      f.line(account, sourceKey, '531.01', invoiceKey, '1180'),
+    ]);
+    assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '720.00']]);
+    f.exec({
+      type: 'operation.cancel',
+      companyId: f.companyId,
+      id: refund.id,
+      version: refund.version!,
+      reason: 'Sınaq stornosu',
+    });
+    assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '900.00']]);
+    f.exec({
+      type: 'operation.cancel',
+      companyId: f.companyId,
+      id: payment.id,
+      version: payment.version!,
+      reason: 'Sınaq stornosu',
+    });
+    assert.deepEqual(vat(f, '2026-09'), []);
+  });
+}
+
+test('T1 review: offsetting 211 against 531 is not a real payment', (t) => {
+  const { f, a, key, transfer, paid } = transferSetup(t);
+  const customer = f.partner('Sınaq alıcısı', '1000000019');
+  const sale = f.contract(customer, 'Qarşılıqlı silinmə', 'sale');
+  f.operation('2026-09-10', [f.line('531.01', key(a.id), '211.01', [customer, sale], '5900')]);
+  transfer('5900');
+  assert.deepEqual(paid(), ['0.00', '0.00']);
+});
+
+test('T1 review: currency transfers move native paid units without counting exchange differences', (t) => {
+  const { f, supplier } = setup(t);
+  const bank = f.partner('Sınaq valyuta bankı', '1000000029');
+  const usd = f.bankAccount(bank, 'AZ12TEST00000000000000000002', '223.02', 'USD');
+  const contract = f.contract(supplier, 'USD-köçürmə', 'purchase', 'USD');
+  const product = f.product('Sınaq valyuta malı');
+  const invoices = ['MT2609011', 'MT2609012'].map((eqNumber) => {
+    const inv = f.invoice(
+      'purchase',
+      '2026-09-05',
+      supplier,
+      contract,
+      [{ productId: product, price: '100' }],
+      { rate: '1.7', eqNumber },
+    );
+    dvx(f, [
+      { number: eqNumber, date: '2026-09-05', taxId: '1700000012', net: '170.00', vat: '30.60' },
+    ]);
+    return inv;
+  });
+  const key = (i: number) => [supplier, contract, `invoice:${invoices[i]!.id}`];
+  const paid = () =>
+    invoices.map((inv) => doc(f, '2026-09').candidates.find((l) => l.invoiceId === inv.id)!.paid);
+  f.bank('out', '2026-09-10', usd, [f.bankLine('531.02', key(0), '118')], { rate: '1.8' });
+  const moved = f.operation('2026-09-11', [
+    f.line('531.02', key(1), '531.02', key(0), '106.2', {
+      currency: 'USD',
+      dtCurAmount: '59',
+      ktCurAmount: '59',
+    }),
+  ]);
+  assert.deepEqual(paid(), ['15.30', '15.30']);
+  f.bank('in', '2026-09-12', usd, [f.bankLine('531.02', key(1), '11.8')], { rate: '1.9' });
+  assert.deepEqual(paid(), ['15.30', '12.24']);
+  f.exec({
+    type: 'operation.cancel',
+    companyId: f.companyId,
+    id: moved.id,
+    version: moved.version!,
+    reason: 'Sınaq stornosu',
+  });
+  assert.deepEqual(paid(), ['30.60', '0.00']);
+});
+
 test('T1: a supplier goods return crediting 241 preserves the remaining VAT offset', (t) => {
   const { f, bankK, buy, confirmed, pay, supplier, contract } = setup(t);
   const inv = buy('2026-09-05', 'MT2609001');

@@ -569,7 +569,9 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 
 İstifadəçinin 16.12.2026 tarixli təsdiqi; 2026-11-01 §9-un ödənilmiş pay qaydasını dəqiqləşdirir.
 
-- Alış ƏDV-si yalnız qaiməyə bağlı real ödənişlə əvəzləşir: Dt 531 / Kt 22x (bank, kassa, depozit) və ya Dt 531 / Kt 243 (avansın əvəzləşdirilməsi). Pulsuz Dt 531 / Kt 721 və digər qeyri-pul borc silinmələri ödəniş deyil.
+- Alış ƏDV-si yalnız qaiməyə bağlı real ödənişlə əvəzləşir: Dt 531 / Kt 22x (bank, kassa, depozit), Kt 243 (avansın əvəzləşdirilməsi), Kt 244 (təhtəlhesab şəxsin ödənişi), Kt 501 və ya Kt 401 (bank kreditinin birbaşa təchizatçıya ödənişi). 244, 501 və 401 üzrə dəqiqləşdirmə istifadəçi tərəfindən 16.12.2026-da təsdiqləndi. Əks yazılışlar və storno ödənilmiş məbləği azaldır.
+- Dt 531 (B qaiməsi) / Kt 531 (A qaiməsi) ödənişi A-dan B-yə keçirir: ayın sonuna A-da qalan real ödənilmiş məbləğdən çox köçürülmür, A-dan çıxılan pay B-yə əlavə olunur. Ödənilməmiş A və ya yalnız qeyri-pul silinməsi olan A, B üçün ödəniş yaratmır. Hissəli və ardıcıl köçürmələr eyni məbləği iki dəfə istifadə etmir; yazılışlar tarix, sonra jurnaldakı sıra ilə nəzərə alınır. Storno edilmiş sənəd versiyası köçürmələrdən əvvəl xalisləşdirilir. Əvvəl əvəzləşdirilmiş A-nın payı köçürüləndə həmin ay A-dan geri alınır və B üzrə əvəzləşdirilir.
+- Qarşılıqlı silinmə Dt 531 / Kt 211 və pulsuz Dt 531 / Kt 721 ödəniş sayılmır. 211 ilə silinmənin vergi baxımından ayrıca əsası `docs/MUHASIB-SUALLARI.md`-də 36-cı sualdır; mühasib cavab verənədək real ödəniş sayılmır.
 - Təchizatçıya mal qaytarması əvvəlki kimi nəzərə alınır: eyni yazılışda həmin qaimənin 241 hesabını kreditləyən qaytarmanın əsas və ƏDV hissəsi 531 üzrə hesablaşmaya daxildir; qaytarılan ƏDV əvəzləşdiriləcək məbləğdən çıxılır.
 - Tam ödənişdə tam, hissəli ödənişdə ödənilən paya uyğun ƏDV; geri qaytarılan pul və ödənişin stornosu ödənilmiş payı azaldır. Valyuta qaiməsində pay qaimənin valyuta məbləği ilə hesablanır, məzənnə fərqi ödəniş deyil.
 - DVX təsdiqi və əvvəlki əvəzləşdirmənin geri alınması qaydaları qüvvədədir. Bu, istifadəçinin təsdiqlədiyi uçot qaydasıdır; qanun maddəsinə uyğunluğunu mühasib təsdiqləməlidir.
