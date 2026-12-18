@@ -11,6 +11,7 @@ import {
   contributionLabel,
   extraPayLabel,
   noExemption,
+  secondJob,
   parseRates,
   payrollFor,
   rates2026,
@@ -199,7 +200,8 @@ const fromFill = (lines: PayrollFillLine[], before: LineForm[]): LineForm[] =>
 
 /** The employee's own exemption in force in the month, as the ledger reads it (8c). */
 function exemptionFor(e: EmployeeView | undefined, month: string): Exemption {
-  if (!e || !e.mainJob) return noExemption;
+  if (!e) return noExemption;
+  if (!e.mainJob) return secondJob;
   const first = `${month}-01`;
   const last = monthEndOf(month);
   if ((e.exemptionFrom && e.exemptionFrom > last) || (e.exemptionTo && e.exemptionTo < first))

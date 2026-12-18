@@ -212,8 +212,12 @@ export interface Exemption {
   amount: Minor;
   /** The additional 50 (VM 102.5). */
   extra: Minor;
+  /** false: not the employee's main workplace — no 2026 relief of 200 either (VM 101). */
+  main?: boolean;
 }
 export const noExemption: Exemption = { amount: 0n, extra: 0n };
+/** A second workplace: neither the employee's own exemption nor the 2026 relief. */
+export const secondJob: Exemption = { amount: 0n, extra: 0n, main: false };
 
 /**
  * One employee's month by the rates in force. The 2026 relief (200 of an income up to 2 500) and
@@ -227,7 +231,8 @@ export function payrollFor(
   sick: Minor = 0n,
 ): PayrollAmounts {
   const income = gross + sick;
-  const general = income <= rates.relief.ifUpTo ? rates.relief.amount : 0n;
+  const general =
+    exemption.main !== false && income <= rates.relief.ifUpTo ? rates.relief.amount : 0n;
   const relief = (general > exemption.amount ? general : exemption.amount) + exemption.extra;
   const taxable = income > relief ? income - relief : 0n;
   const out = { gross, sick, exemption: income < relief ? income : relief } as PayrollAmounts;

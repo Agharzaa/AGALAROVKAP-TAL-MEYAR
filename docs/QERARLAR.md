@@ -587,3 +587,7 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 ## 2026-12-19 — Anbar auditi: FIFO düzəlişi hesablaşmaya yazılmır (S1)
 
 - FIFO düzəlişinin payı hesablaşma, pul və kapital hesablarına (211, 531, 22x, 3xx, 5xx …) yazılmır — 701-ə gedir, başqa ehtiyat hesabına gedən pay kimi. Səbəb: təchizatçıya əl ilə qaytarmada (Dt 531 / Kt 205) düzəlişin bir hissəsi 531-ə düşür və təchizatçıya borcu dəyişirdi. Düzəliş xərcdir: kontragentin borcunu və ya bankdakı pulu dəyişmir. Xərc hesablarına (7xx), istehsala (20x) və uzunmüddətli aktivlərə (1xx) gedən pay əvvəlki kimi öz yerinə yazılır.
+
+## 2026-12-19 — Əmək haqqı auditi: 200 ₼ güzəşt yalnız əsas iş yerində
+
+- 2026-nın "gəlir ≤ 2 500 → 200 ₼ azad" güzəşti yalnız əsas iş yerində verilir (Vergi Xidmətinin 2026 bukleti). Əlavə iş yerində ("əsas iş yeri" bayrağı yoxdur) nə bu güzəşt, nə şəxsi güzəşt (VM 102) tətbiq olunur. Əvvəl 200 ₼ əlavə iş yerində də çıxılırdı.

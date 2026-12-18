@@ -394,3 +394,15 @@ INSERT INTO employees(id,company_id,name,salary) VALUES('e','a','Köhnə işçi'
   db.close();
   rmSync(dir, { recursive: true, force: true });
 });
+
+test('Ə10: the 2026 relief of 200 is given only at the main workplace', (t) => {
+  const f = fixture(t);
+  const main = employee(f, 'Əsas iş yeri');
+  const second = employee(f, 'İkinci iş yeri', { mainJob: false });
+  const doc = post(f, '2026-10');
+  const tax = new Map(
+    detail(f, doc.id!).lines.map((l) => [l.employeeId, [l.exemption, l.incomeTax]]),
+  );
+  assert.deepEqual(tax.get(main), ['200.00', '24.00']);
+  assert.deepEqual(tax.get(second), ['0.00', '30.00']);
+});

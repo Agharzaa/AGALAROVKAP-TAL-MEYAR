@@ -13,6 +13,7 @@ import { formatMinor, parseMoney, type Minor } from '../domain/money.js';
 import {
   monthBounds,
   noExemption,
+  secondJob,
   parseRates,
   payrollFor,
   ratesInput,
@@ -294,7 +295,8 @@ export function exemptionOf(e: Row, month: string): Exemption {
   const { first, last } = monthBounds(month);
   const from = str(e.exemption_from);
   const to = str(e.exemption_to);
-  if (e.main_job !== 1n || (from && from > last) || (to && to < first)) return noExemption;
+  if (e.main_job !== 1n) return secondJob;
+  if ((from && from > last) || (to && to < first)) return noExemption;
   return { amount: e.exemption as bigint, extra: e.exemption_extra as bigint };
 }
 
