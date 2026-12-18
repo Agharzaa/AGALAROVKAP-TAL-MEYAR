@@ -251,7 +251,13 @@ export function saveBankDocument(
   const offsetNote = offsetAdvancesOf(tx, cmd.companyId, n.header.date, postings);
   const laterNote = opts.nested
     ? undefined
-    : resettleLater(tx, cmd.companyId, { type: BANK, id }, n.header.date, postings);
+    : resettleLater(
+        tx,
+        cmd.companyId,
+        { type: BANK, id },
+        existing && String(existing.date) < n.header.date ? String(existing.date) : n.header.date,
+        [...previous, ...postings],
+      );
   const advanceNote = [offsetNote, laterNote].filter(Boolean).join(' ') || undefined;
   // The statement row stays what the bank wrote: account, direction, date and amount.
   const bound =
@@ -325,7 +331,14 @@ export function cancelBankDocument(tx: Tx, cmd: CommandOf<'bank.cancel'>): Comma
     cmd.id,
     `${row.number} · ${reason}`,
   );
-  return { id: cmd.id, version };
+  const laterNote = resettleLater(
+    tx,
+    cmd.companyId,
+    { type: BANK, id: cmd.id },
+    prev.date,
+    prev.postings,
+  );
+  return { id: cmd.id, version, ...(laterNote ? { warning: laterNote } : {}) };
 }
 
 registerResave(BANK, (tx, companyId, id) => {

@@ -875,6 +875,71 @@ test('U3: a payment entered later with an earlier date settles by its own date',
       ...(s3 ? [s3] : []),
     )!.b;
   assert.equal(bal('531.01', `invoice:${inv.id}`), 0n, 'the invoice is paid exactly');
-  assert.equal(bal('243.01', `bank:${oct.id}`), 295000n, 'the later payment’s excess is an advance');
-  assert.equal(bal('531.01', `invoice:${inv.id}`, '2026-09'), -295000n, 'half owed at September’s end');
+  assert.equal(
+    bal('243.01', `bank:${oct.id}`),
+    295000n,
+    'the later payment’s excess is an advance',
+  );
+  assert.equal(
+    bal('531.01', `invoice:${inv.id}`, '2026-09'),
+    -295000n,
+    'half owed at September’s end',
+  );
+});
+
+test('U3: cancelling or lowering the earlier payment puts the later one back on the invoice', (t) => {
+  const { f, bankK, buy, pay, supplier, contract } = setup(t);
+  const inv = buy('2026-09-05', 'MT2609001');
+  pay('2026-10-10', bankK, '5900');
+  const sep = pay('2026-09-10', bankK, '2950');
+  const bal = (account: string, s3?: string) =>
+    f.db.get(
+      `SELECT COALESCE(SUM(debit-credit),0) AS b FROM registers WHERE account=? AND s1=? AND s2=?${s3 ? ' AND s3=?' : ''}`,
+      account,
+      supplier,
+      contract,
+      ...(s3 ? [s3] : []),
+    )!.b;
+  const lowered = f.bank(
+    'out',
+    '2026-09-10',
+    bankK,
+    [f.bankLine('531.01', [supplier, contract], '1000')],
+    { id: sep.id, version: sep.version, number: sep.number },
+  );
+  assert.equal(bal('531.01', `invoice:${inv.id}`), 0n, 'lowered: the invoice is paid');
+  assert.equal(bal('243.01'), 100000n, 'lowered: the excess is the advance');
+  f.exec({
+    type: 'bank.cancel',
+    companyId: f.companyId,
+    id: lowered.id,
+    version: lowered.version!,
+    reason: 'Sınaq',
+  });
+  assert.equal(bal('531.01', `invoice:${inv.id}`), 0n, 'cancelled: the invoice is paid');
+  assert.equal(bal('243.01'), 0n, 'cancelled: no advance is left');
+});
+
+test('U3: moving a payment past another settles both invoices in date order', (t) => {
+  const { f, bankK, buy, pay, supplier, contract } = setup(t);
+  const a = buy('2026-09-05', 'MT2609001');
+  const b = buy('2026-09-06', 'MT2609002');
+  const first = pay('2026-09-10', bankK, '5900');
+  pay('2026-09-12', bankK, '5900');
+  f.bank('out', '2026-09-20', bankK, [f.bankLine('531.01', [supplier, contract], '5900')], {
+    id: first.id,
+    version: first.version,
+    number: first.number,
+  });
+  const owed = (id: string) =>
+    f.db.get(
+      "SELECT COALESCE(SUM(debit-credit),0) AS b FROM registers WHERE account='531.01' AND s3=?",
+      `invoice:${id}`,
+    )!.b;
+  assert.equal(owed(a.id), 0n);
+  assert.equal(owed(b.id), 0n);
+  assert.equal(
+    f.db.get("SELECT COALESCE(SUM(debit-credit),0) AS b FROM registers WHERE account='243.01'")!.b,
+    0n,
+  );
 });

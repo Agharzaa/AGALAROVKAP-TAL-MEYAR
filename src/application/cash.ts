@@ -283,7 +283,13 @@ export function saveCashDocument(
   const offsetNote = offsetAdvancesOf(tx, cmd.companyId, n.header.date, postings);
   const laterNote = opts.nested
     ? undefined
-    : resettleLater(tx, cmd.companyId, { type: CASH, id }, n.header.date, postings);
+    : resettleLater(
+        tx,
+        cmd.companyId,
+        { type: CASH, id },
+        existing && String(existing.date) < n.header.date ? String(existing.date) : n.header.date,
+        [...previous, ...postings],
+      );
   const advanceNote = [offsetNote, laterNote].filter(Boolean).join(' ') || undefined;
   // The new cashbox from the earlier of both dates; the cashbox it left from its old date.
   const from =
@@ -359,7 +365,14 @@ export function cancelCashDocument(tx: Tx, cmd: CommandOf<'cash.cancel'>): Comma
     cmd.id,
     `${row.number} · ${reason}`,
   );
-  return { id: cmd.id, version };
+  const laterNote = resettleLater(
+    tx,
+    cmd.companyId,
+    { type: CASH, id: cmd.id },
+    prev.date,
+    prev.postings,
+  );
+  return { id: cmd.id, version, ...(laterNote ? { warning: laterNote } : {}) };
 }
 
 registerResave(CASH, (tx, companyId, id) => {
