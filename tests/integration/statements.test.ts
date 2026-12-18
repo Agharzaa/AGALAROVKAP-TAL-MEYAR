@@ -372,3 +372,35 @@ test('audit: a document made from a statement row keeps the row’s date', (t) =
     /tarix 2026-09-29, çıxarışda 2026-09-30/,
   );
 });
+
+test('U3: a document linked to a statement row stays linked when posted again by date', (t) => {
+  const f = fixture(t);
+  const s = setup(f);
+  const service = f.product('Xidmət', 'ədəd', 'service');
+  const inv = f.invoice('sale', '2026-09-05', s.customer, s.contract, [
+    { productId: service, quantity: '1', price: '1000', vatRate: '0' },
+  ]);
+  const later = f.bank('in', '2026-09-20', s.account, [
+    f.bankLine('211.01', [s.customer, s.contract], '1000'),
+  ]);
+  const imp = load(f, [L('2026-09-20', 'in', '1000', { purpose: 'ödəniş' })]);
+  const line = view(f, imp.id).lines[0]!;
+  f.exec({ type: 'statement.link', companyId: f.companyId, lineId: line.id, documentId: later.id });
+  // Entered afterwards, dated earlier: the later receipt is posted again and its money is an advance.
+  const earlier = f.bank('in', '2026-09-10', s.account, [
+    f.bankLine('211.01', [s.customer, s.contract], '1000'),
+  ]);
+  assert.match(String(earlier.warning), /yenidən keçirildi/);
+  const linked = view(f, imp.id).lines[0]!;
+  assert.deepEqual([linked.state, linked.documentId], ['posted', later.id]);
+  const owed = f.db.get(
+    "SELECT COALESCE(SUM(debit-credit),0) AS b FROM registers WHERE account='211.01' AND s3=?",
+    `invoice:${inv.id}`,
+  )!.b;
+  assert.equal(owed, 0n);
+  const advance = f.db.get(
+    "SELECT COALESCE(SUM(debit-credit),0) AS b FROM registers WHERE account='543.01' AND s3=?",
+    `bank:${later.id}`,
+  )!.b;
+  assert.equal(advance, -100000n);
+});
