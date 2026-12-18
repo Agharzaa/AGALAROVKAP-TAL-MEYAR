@@ -343,6 +343,15 @@ export function cancelVatOffset(tx: Tx, cmd: CommandOf<'vatOffset.cancel'>): Com
   expectVersion(row, cmd.version, 'ƏDV əvəzləşdirilməsi');
   if (row.status !== 'posted')
     throw new DomainError('Sənəd artıq ləğv edilib.', undefined, 'conflict');
+  // U1: a later month's ƏƏ- was filled with this one's offset counted (its take-backs too):
+  // cancelling this one under it would leave the later lines without what they took back from.
+  const later = laterVatOffset(tx.db, cmd.companyId, String(row.month));
+  if (later)
+    throw new DomainError(
+      `${String(later.number)} artıq uçotdadır: ${String(row.number)} ondan əvvəl ləğv edilmir — 241-in qalığı pozula bilər. Əvvəlcə ${String(later.number)}-i ləğv edin.`,
+      undefined,
+      'conflict',
+    );
   tx.open(cmd.companyId, String(row.date));
   const prev = vatOffsetPostings(tx.db, cmd.companyId, cmd.id, Number(row.version));
   const chart = tx.chart(cmd.companyId);

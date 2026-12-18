@@ -818,3 +818,42 @@ test('ƏƏ-: the ƏDV return of an open month counts the posted document once', 
     ['600.00', '300.00'],
   );
 });
+
+test('U1: an earlier ƏƏ- cannot be cancelled while a later month’s ƏƏ- is posted', (t) => {
+  const { f, bankK, buy, confirmed, pay } = setup(t);
+  const inv = buy('2026-09-05', 'MT2609001');
+  confirmed('MT2609001', '2026-09-05');
+  pay('2026-09-10', bankK, '5900', 'out', inv.id);
+  save(f, '2026-09', [[inv.id, '900']]);
+  pay('2026-10-05', bankK, '2950', 'in', inv.id); // half of the money comes back
+  save(f, '2026-10', [[inv.id, '-450']]);
+  const sep = doc(f, '2026-09').posted!;
+  assert.throws(
+    () =>
+      f.exec({
+        type: 'vatOffset.cancel',
+        companyId: f.companyId,
+        id: sep.id,
+        version: sep.version,
+        reason: 'yoxlama',
+      }),
+    /ƏƏ-2026-10.*Əvvəlcə ƏƏ-2026-10-i ləğv edin/,
+  );
+  assert.equal(left241(f, inv.id), 45000n, 'the 241 balance stays as it was');
+  const oct = doc(f, '2026-10').posted!;
+  f.exec({
+    type: 'vatOffset.cancel',
+    companyId: f.companyId,
+    id: oct.id,
+    version: oct.version,
+    reason: 'ardıcıl',
+  });
+  f.exec({
+    type: 'vatOffset.cancel',
+    companyId: f.companyId,
+    id: sep.id,
+    version: sep.version,
+    reason: 'ardıcıl',
+  });
+  assert.equal(left241(f, inv.id), 90000n);
+});
