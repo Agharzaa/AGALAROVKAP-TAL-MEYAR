@@ -582,3 +582,4 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 
 - **U1:** sonrakı ayın ƏƏ- sənədi uçotdadırsa, əvvəlki ayın ƏƏ- sənədi ləğv edilmir — əvvəlcə sonrakı ləğv olunur (saxlamada olduğu kimi).
 - **U2:** hüquqi şəxsin (və dövlət orqanının) manat satışında cari hesaba gələn avans qaimənin yalnız əsas hissəsini bağlayır, qaimədən sonra gələn eyni daxilolma kimi. ƏDV hissəsini yalnız depozitə gələn və ya "ƏDV-nin ödənilməsi" maddəli ödəniş bağlayır. Kassa, fiziki şəxs, xarici kontragent və valyuta qaiməsi dəyişmir (bütöv bağlayır).
+- **U3:** bank və kassa sənədi qaimələri öz tarixindəki qalığa görə bağlayır, daxil edilmə sırasına görə yox. Əvvəlki tarixli ödəniş sonradan yazılanda, həmin kontragent və müqavilənin sonrakı tarixli bank / kassa sənədləri qaiməni artıq ödəyirsə, onlar tarix sırası ilə yenidən keçirilir və artıq hissə avansa (543 / 243) düşür. Sənəd bunu mesajla bildirir. Bağlı aya toxunulmur.

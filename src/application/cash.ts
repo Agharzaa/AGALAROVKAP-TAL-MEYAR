@@ -13,6 +13,7 @@
  * the change touches, after the new entry is posted (a back-dated payment too).
  */
 import { offsetAdvancesOf } from './invoices.js';
+import { registerResave, resettleLater } from './resettle.js';
 import type { Chart } from '../domain/chart.js';
 import { DomainError } from '../domain/errors.js';
 import type { Minor } from '../domain/money.js';
@@ -28,6 +29,7 @@ import {
   nextNumber,
   normalizeLines,
   type Holder,
+  type StoredLine,
 } from './money.js';
 import { documentRate } from './rates.js';
 import { expectVersion, type Tx } from './tx.js';
@@ -166,7 +168,12 @@ function payload(number: string, n: Normalized) {
   return { number, ...n.header, lines: n.lines.map((l) => l.stored) };
 }
 
-export function saveCashDocument(tx: Tx, cmd: SaveCash): CommandResult {
+export function saveCashDocument(
+  tx: Tx,
+  cmd: SaveCash,
+  /** U3: post again unchanged (resettleLater), without settling later documents in turn. */
+  opts: { force?: boolean; nested?: boolean } = {},
+): CommandResult {
   const chart = tx.chart(cmd.companyId);
   const n = normalize(tx, cmd, chart);
   const existing = cmd.id
@@ -206,7 +213,7 @@ export function saveCashDocument(tx: Tx, cmd: SaveCash): CommandResult {
       existing.version as bigint,
     );
     // Unchanged content is not posted again.
-    if (last && String(last.payload) === JSON.stringify(data))
+    if (!opts.force && last && String(last.payload) === JSON.stringify(data))
       return { id, version: Number(existing.version), number };
     tx.open(cmd.companyId, String(existing.date));
     previousBox = { id: String(existing.cashbox_id), date: String(existing.date) };
@@ -273,7 +280,11 @@ export function saveCashDocument(tx: Tx, cmd: SaveCash): CommandResult {
   );
   guardAdvances(tx, cmd.companyId, CASH, id, previous);
   // An advance of an earlier date than invoices already posted: they offset it now.
-  const advanceNote = offsetAdvancesOf(tx, cmd.companyId, n.header.date, postings);
+  const offsetNote = offsetAdvancesOf(tx, cmd.companyId, n.header.date, postings);
+  const laterNote = opts.nested
+    ? undefined
+    : resettleLater(tx, cmd.companyId, { type: CASH, id }, n.header.date, postings);
+  const advanceNote = [offsetNote, laterNote].filter(Boolean).join(' ') || undefined;
   // The new cashbox from the earlier of both dates; the cashbox it left from its old date.
   const from =
     previousBox && previousBox.id === n.holder.id && previousBox.date < n.header.date
@@ -350,3 +361,33 @@ export function cancelCashDocument(tx: Tx, cmd: CommandOf<'cash.cancel'>): Comma
   );
   return { id: cmd.id, version };
 }
+
+registerResave(CASH, (tx, companyId, id) => {
+  const row = tx.db.get('SELECT * FROM cash_documents WHERE company_id=? AND id=?', companyId, id)!;
+  const last = tx.db.get(
+    "SELECT payload FROM document_history WHERE company_id=? AND doc_type=? AND doc_id=? AND version=? AND status='posted'",
+    companyId,
+    CASH,
+    id,
+    row.version as bigint,
+  )!;
+  const stored = JSON.parse(String(last.payload)) as Omit<SaveCash, 'type' | 'companyId'> & {
+    lines: StoredLine[];
+  };
+  const data = {
+    ...stored,
+    lines: stored.lines.map((l) => ({
+      account: l.account,
+      sk: l.sk,
+      amount: l.amount,
+      curAmount: l.curAmount,
+      cashFlowItem: l.cashFlowItem ?? '',
+      memo: l.memo,
+    })),
+  };
+  saveCashDocument(
+    tx,
+    { ...data, type: 'cash.save', companyId, id, version: Number(row.version) } as SaveCash,
+    { force: true, nested: true },
+  );
+});

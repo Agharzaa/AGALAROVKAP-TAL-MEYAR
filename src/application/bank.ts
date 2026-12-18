@@ -14,6 +14,7 @@
  * advance of this document that a later invoice has already used is never taken back.
  */
 import { offsetAdvancesOf } from './invoices.js';
+import { registerResave, resettleLater } from './resettle.js';
 import type { SettlementPart } from '../domain/bank.js';
 import { inFamily, type Chart, type CurrencyCode } from '../domain/chart.js';
 import { DomainError } from '../domain/errors.js';
@@ -31,6 +32,7 @@ import {
   nextNumber,
   normalizeLines,
   type Holder,
+  type StoredLine,
 } from './money.js';
 import { bindStatementLine, releaseStatementLine } from './statements.js';
 import { expectVersion, type Tx } from './tx.js';
@@ -127,7 +129,12 @@ function payload(number: string, n: Normalized) {
   return { number, ...n.header, lines: n.lines.map((l) => l.stored) };
 }
 
-export function saveBankDocument(tx: Tx, cmd: SaveBank): CommandResult {
+export function saveBankDocument(
+  tx: Tx,
+  cmd: SaveBank,
+  /** U3: post again unchanged (resettleLater), without settling later documents in turn. */
+  opts: { force?: boolean; nested?: boolean } = {},
+): CommandResult {
   const chart = tx.chart(cmd.companyId);
   const n = normalize(tx, cmd, chart);
   const existing = cmd.id
@@ -166,7 +173,7 @@ export function saveBankDocument(tx: Tx, cmd: SaveBank): CommandResult {
       existing.version as bigint,
     );
     // Unchanged content is not posted again; binding a statement row is done by statement.link.
-    if (last && String(last.payload) === JSON.stringify(data)) {
+    if (!opts.force && last && String(last.payload) === JSON.stringify(data)) {
       if (cmd.statementLineId && cmd.statementLineId !== existing.statement_line_id)
         throw new DomainError(
           'Mövcud sənədi çıxarış sətrinə bağlamaq üçün çıxarışda “Bu sənədlə bağla” seçin.',
@@ -241,7 +248,11 @@ export function saveBankDocument(tx: Tx, cmd: SaveBank): CommandResult {
   );
   guardAdvances(tx, cmd.companyId, BANK, id, previous);
   // An advance of an earlier date than invoices already posted: they offset it now.
-  const advanceNote = offsetAdvancesOf(tx, cmd.companyId, n.header.date, postings);
+  const offsetNote = offsetAdvancesOf(tx, cmd.companyId, n.header.date, postings);
+  const laterNote = opts.nested
+    ? undefined
+    : resettleLater(tx, cmd.companyId, { type: BANK, id }, n.header.date, postings);
+  const advanceNote = [offsetNote, laterNote].filter(Boolean).join(' ') || undefined;
   // The statement row stays what the bank wrote: account, direction, date and amount.
   const bound =
     existing?.statement_line_id &&
@@ -316,3 +327,33 @@ export function cancelBankDocument(tx: Tx, cmd: CommandOf<'bank.cancel'>): Comma
   );
   return { id: cmd.id, version };
 }
+
+registerResave(BANK, (tx, companyId, id) => {
+  const row = tx.db.get('SELECT * FROM bank_documents WHERE company_id=? AND id=?', companyId, id)!;
+  const last = tx.db.get(
+    "SELECT payload FROM document_history WHERE company_id=? AND doc_type=? AND doc_id=? AND version=? AND status='posted'",
+    companyId,
+    BANK,
+    id,
+    row.version as bigint,
+  )!;
+  const stored = JSON.parse(String(last.payload)) as Omit<SaveBank, 'type' | 'companyId'> & {
+    lines: StoredLine[];
+  };
+  const data = {
+    ...stored,
+    lines: stored.lines.map((l) => ({
+      account: l.account,
+      sk: l.sk,
+      amount: l.amount,
+      curAmount: l.curAmount,
+      cashFlowItem: l.cashFlowItem ?? '',
+      memo: l.memo,
+    })),
+  };
+  saveBankDocument(
+    tx,
+    { ...data, type: 'bank.save', companyId, id, version: Number(row.version) } as SaveBank,
+    { force: true, nested: true },
+  );
+});

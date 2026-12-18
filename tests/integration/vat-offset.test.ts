@@ -857,3 +857,24 @@ test('U1: an earlier ƏƏ- cannot be cancelled while a later month’s ƏƏ- is 
   });
   assert.equal(left241(f, inv.id), 90000n);
 });
+
+test('U3: a payment entered later with an earlier date settles by its own date', (t) => {
+  const { f, bankK, buy, confirmed, pay, supplier, contract } = setup(t);
+  const inv = buy('2026-09-05', 'MT2609001');
+  confirmed('MT2609001', '2026-09-05');
+  const oct = pay('2026-10-10', bankK, '5900'); // entered first, dated later
+  pay('2026-09-10', bankK, '2950'); // entered second, dated earlier
+  assert.deepEqual(vat(f, '2026-09'), [['521.01', '241', '450.00']]);
+  const bal = (account: string, s3?: string, month = '9999-12') =>
+    f.db.get(
+      `SELECT COALESCE(SUM(debit-credit),0) AS b FROM registers WHERE account=? AND s1=? AND s2=? AND month<=?${s3 ? ' AND s3=?' : ''}`,
+      account,
+      supplier,
+      contract,
+      month,
+      ...(s3 ? [s3] : []),
+    )!.b;
+  assert.equal(bal('531.01', `invoice:${inv.id}`), 0n, 'the invoice is paid exactly');
+  assert.equal(bal('243.01', `bank:${oct.id}`), 295000n, 'the later payment’s excess is an advance');
+  assert.equal(bal('531.01', `invoice:${inv.id}`, '2026-09'), -295000n, 'half owed at September’s end');
+});

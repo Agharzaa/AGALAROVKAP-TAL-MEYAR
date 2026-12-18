@@ -199,7 +199,9 @@ export interface MoneyDocument {
 
 /**
  * Invoices of one partner and contract that the document can still settle, oldest first: posted,
- * dated on or before the document, with a balance owed on their settlement key.
+ * dated on or before the document, with a balance owed on their settlement key AT the document's
+ * date (U3): a payment entered later with an earlier date is not made an advance by payments of
+ * later dates; those are settled again after it (resettleLater).
  */
 function openInvoices(
   tx: Tx,
@@ -217,18 +219,22 @@ function openInvoices(
     `SELECT s, ${sign}SUM(a) AS a, ${sign}SUM(c) AS c FROM (
        SELECT dt_s3 AS s, amount AS a, dt_cur AS c FROM postings
          WHERE company_id=? AND dt_account=? AND dt_s1=? AND dt_s2=? AND dt_s3 LIKE 'invoice:%'
+           AND date<=?
        UNION ALL
        SELECT kt_s3, -amount, -kt_cur FROM postings
          WHERE company_id=? AND kt_account=? AND kt_s1=? AND kt_s2=? AND kt_s3 LIKE 'invoice:%'
+           AND date<=?
      ) GROUP BY s HAVING ${sign}SUM(${measure})>0`,
     companyId,
     account.code,
     partner,
     contract,
+    date,
     companyId,
     account.code,
     partner,
     contract,
+    date,
   );
   if (!balances.length) return [];
   const invoices = new Map(
