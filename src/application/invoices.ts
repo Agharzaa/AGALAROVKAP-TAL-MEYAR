@@ -852,12 +852,29 @@ function splitAdvances(
     vatLeft -= take;
     left -= take;
   }
+  // U2: money a legal person (or the state) paid ahead to a current account settles only the
+  // base of a sale, as the same receipt after the invoice does (bankPart "net"): its VAT waits
+  // for the VAT deposit. Cash, individuals and foreign partners pay the whole, as before.
+  const kind =
+    direction === 'in'
+      ? String(
+          tx.db.get('SELECT kind FROM partners WHERE company_id=? AND id=?', companyId, partner)
+            ?.kind ?? '',
+        )
+      : '';
+  const netOnly = (document: string) =>
+    direction === 'in' &&
+    kind !== 'individual' &&
+    kind !== 'foreign' &&
+    document.startsWith('bank:');
   // 2. The rest of each advance (its VAT kept for a later invoice) pays the rest.
   for (const a of rest) {
     if (left <= 0n) break;
     const free = a.amount - a.vat;
     if (free <= 0n) continue;
-    const take = free < left ? free : left;
+    const room = netOnly(a.document) ? left - (vatLeft > 0n ? vatLeft : 0n) : left;
+    if (room <= 0n) continue;
+    const take = free < room ? free : room;
     out.push({ document: a.document, amount: take, currency: 0n, vat: false });
     left -= take;
   }

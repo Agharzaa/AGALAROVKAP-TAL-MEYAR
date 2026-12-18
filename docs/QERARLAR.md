@@ -575,3 +575,10 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 - Təchizatçıya mal qaytarması əvvəlki kimi nəzərə alınır: eyni yazılışda həmin qaimənin 241 hesabını kreditləyən qaytarmanın əsas və ƏDV hissəsi 531 üzrə hesablaşmaya daxildir; qaytarılan ƏDV əvəzləşdiriləcək məbləğdən çıxılır.
 - Tam ödənişdə tam, hissəli ödənişdə ödənilən paya uyğun ƏDV; geri qaytarılan pul və ödənişin stornosu ödənilmiş payı azaldır. Valyuta qaiməsində pay qaimənin valyuta məbləği ilə hesablanır, məzənnə fərqi ödəniş deyil.
 - DVX təsdiqi və əvvəlki əvəzləşdirmənin geri alınması qaydaları qüvvədədir. Bu, istifadəçinin təsdiqlədiyi uçot qaydasıdır; qanun maddəsinə uyğunluğunu mühasib təsdiqləməlidir.
+
+## 2026-12-19 — Mərhələ 2 auditi: ƏDV və avans (U1, U2)
+
+İstifadəçinin 19.12.2026 tarixli təsdiqi.
+
+- **U1:** sonrakı ayın ƏƏ- sənədi uçotdadırsa, əvvəlki ayın ƏƏ- sənədi ləğv edilmir — əvvəlcə sonrakı ləğv olunur (saxlamada olduğu kimi).
+- **U2:** hüquqi şəxsin (və dövlət orqanının) manat satışında cari hesaba gələn avans qaimənin yalnız əsas hissəsini bağlayır, qaimədən sonra gələn eyni daxilolma kimi. ƏDV hissəsini yalnız depozitə gələn və ya "ƏDV-nin ödənilməsi" maddəli ödəniş bağlayır. Kassa, fiziki şəxs, xarici kontragent və valyuta qaiməsi dəyişmir (bütöv bağlayır).
