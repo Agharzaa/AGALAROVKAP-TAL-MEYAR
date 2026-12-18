@@ -449,8 +449,11 @@ function fifoStep(
  * The difference split over where the goods went this month, by quantity (cumulative rounding,
  * so the parts sum to it exactly). A share that went to another stock account goes to 701: an
  * adjustment there, without quantity, would not be a FIFO layer of that account. Nothing out
- * this month — all of it to 701.
+ * this month — all of it to 701. So does a share that went to a settlement, money or equity
+ * account (a return to the supplier by hand, Dt 531 / Kt 205): the adjustment is a cost, it never
+ * changes what a partner owes or what is in the bank (S1, audit 19.12.2026).
  */
+const costDestination = (account: string) => /^(1|20|7)/.test(account);
 function shares(
   diff: Minor,
   out: readonly Outflow[],
@@ -463,7 +466,7 @@ function shares(
     { target: { account: string; sk: string[] }; quantity: bigint }
   >();
   for (const o of out) {
-    const target = o.stock ? cogs : o.target;
+    const target = o.stock || !costDestination(o.target.account) ? cogs : o.target;
     const key = `${target.account}|${target.sk.join('|')}`;
     const t = targets.get(key) ?? { target, quantity: 0n };
     t.quantity += o.quantity;

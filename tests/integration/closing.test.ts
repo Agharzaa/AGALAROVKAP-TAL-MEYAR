@@ -693,3 +693,34 @@ test('audit 2026-10-25: the VAT offset never exceeds the VAT of the confirmed e-
   );
   assert.match(step(v, 'vat').notes.join(), /DVX-də ƏDV 170,00/);
 });
+
+test('S1: the FIFO adjustment never changes what a partner owes — a return’s share goes to 701', (t) => {
+  const f = fixture(t);
+  const supplier = f.partner('Təchizat ASC', '1700000002');
+  const customer = f.partner('Alıcı MMC', '1700000001');
+  const cp = f.contract(supplier, 'P-1', 'purchase');
+  const cs = f.contract(customer, 'S-1', 'sale');
+  const paper = f.product('Kağız A4', 'qutu');
+  const buy = (date: string, price: string) =>
+    f.invoice('purchase', date, supplier, cp, [
+      { productId: paper, quantity: '5', price, vatRate: '0' },
+    ]);
+  buy('2026-09-01', '10');
+  buy('2026-09-02', '20');
+  // Two boxes go back to the supplier by hand, at the price paid for the second lot.
+  f.operation('2026-09-05', [
+    f.line('531.01', [supplier, cp], '205', [paper], '40', { quantity: '2' }),
+  ]);
+  f.invoice('sale', '2026-09-10', customer, cs, [
+    { productId: paper, quantity: '4', price: '30', vatRate: '0' },
+  ]);
+  close(f, '2026-09', true);
+  assert.equal(balance(f, '531'), '-11000', 'the supplier is owed 150 − 40, nothing more');
+  assert.equal(balance(f, '205'), '8000', 'four boxes left at the last lot’s price');
+  assert.equal(
+    f.db.get(
+      "SELECT COUNT(*) AS n FROM postings p JOIN entries e ON e.id=p.entry_id WHERE e.source_type='closing' AND (p.dt_account LIKE '531%' OR p.kt_account LIKE '531%')",
+    )!.n,
+    0n,
+  );
+});
