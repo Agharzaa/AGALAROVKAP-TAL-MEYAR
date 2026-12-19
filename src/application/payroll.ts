@@ -631,6 +631,67 @@ export function savePayroll(tx: Tx, cmd: CommandOf<'payroll.save'>): CommandResu
   return { id, version, number };
 }
 
+/**
+ * P2 (19.12.2026): a payroll already paid, even in part, is not cancelled, as an invoice is not.
+ * What an employee was paid (533 outside the payrolls, less what came back) settles the earlier
+ * payrolls first; anything left over was paid on this one or ahead of it.
+ */
+function guardPaid(
+  tx: Tx,
+  companyId: string,
+  id: string,
+  number: string,
+  date: string,
+  postings: readonly Posting[],
+) {
+  const employees = new Set(
+    postings.flatMap((p) => [p.dt, p.kt].filter((s) => s.account === '533').map((s) => s.sk[0]!)),
+  );
+  for (const employee of employees) {
+    const sums = tx.db.get(
+      `SELECT COALESCE(SUM(CASE WHEN type<>?3 THEN a END),0) AS paid,
+              COALESCE(-SUM(CASE WHEN type=?3 AND source<>?4 AND date<?5 THEN a END),0) AS earlier
+       FROM (
+         SELECT e.source_type AS type, e.source_id AS source, p.date AS date, p.amount AS a
+           FROM postings p JOIN entries e ON e.id=p.entry_id
+           WHERE p.company_id=?1 AND p.dt_account='533' AND p.dt_s1=?2
+         UNION ALL
+         SELECT e.source_type, e.source_id, p.date, -p.amount
+           FROM postings p JOIN entries e ON e.id=p.entry_id
+           WHERE p.company_id=?1 AND p.kt_account='533' AND p.kt_s1=?2
+       )`,
+      companyId,
+      employee,
+      PAYROLL,
+      id,
+      date,
+    )!;
+    const earlier = sums.earlier as bigint;
+    const left = (sums.paid as bigint) - (earlier > 0n ? earlier : 0n);
+    if (left <= 0n) continue;
+    const payers = tx.db
+      .all(
+        `SELECT e.source_number AS n FROM postings p JOIN entries e ON e.id=p.entry_id
+         WHERE p.company_id=? AND p.dt_account='533' AND p.dt_s1=? AND e.source_type<>?
+         GROUP BY e.source_type, e.source_id HAVING SUM(p.amount)>0
+         ORDER BY MAX(p.date) DESC LIMIT 3`,
+        companyId,
+        employee,
+        PAYROLL,
+      )
+      .map((r) => str(r.n));
+    const name = str(
+      tx.db.get('SELECT name FROM employees WHERE company_id=? AND id=?', companyId, employee)
+        ?.name ?? '',
+    );
+    throw new DomainError(
+      `${number}: ${name} üzrə ${formatMinor(left)} AZN artıq ödənilib (${payers.join(', ')}), ödənilmiş əmək haqqı ləğv edilmir. Səhvi sənədin özündə düzəldin və ya əvvəlcə ödəniş sənədini ləğv edin.`,
+      undefined,
+      'conflict',
+    );
+  }
+}
+
 export function cancelPayroll(tx: Tx, cmd: CommandOf<'payroll.cancel'>): CommandResult {
   tx.company(cmd.companyId);
   const reason = parseText(cmd.reason, 'Ləğv səbəbi');
@@ -645,6 +706,7 @@ export function cancelPayroll(tx: Tx, cmd: CommandOf<'payroll.cancel'>): Command
     throw new DomainError('Sənəd artıq ləğv edilib.', undefined, 'conflict');
   const before = tx.entryPostings(cmd.companyId, PAYROLL, cmd.id, Number(row.version));
   tx.open(cmd.companyId, before.date, 'month');
+  guardPaid(tx, cmd.companyId, cmd.id, str(row.number), before.date, before.postings);
   tx.post(
     cmd.companyId,
     tx.chart(cmd.companyId),

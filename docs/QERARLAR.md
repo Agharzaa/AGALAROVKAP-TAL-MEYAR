@@ -591,3 +591,10 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 ## 2026-12-19 — Əmək haqqı auditi: 200 ₼ güzəşt yalnız əsas iş yerində
 
 - 2026-nın "gəlir ≤ 2 500 → 200 ₼ azad" güzəşti yalnız əsas iş yerində verilir (Vergi Xidmətinin 2026 bukleti). Əlavə iş yerində ("əsas iş yeri" bayrağı yoxdur) nə bu güzəşt, nə şəxsi güzəşt (VM 102) tətbiq olunur. Əvvəl 200 ₼ əlavə iş yerində də çıxılırdı.
+
+## 2026-12-19 — Ödənilmiş əmək haqqı sənədi ləğv edilmir (P2)
+
+İstifadəçinin qərarı: qaimədə olduğu kimi bloklanır.
+
+- İşçiyə ödənilən pul (533-ün əmək haqqı sənədlərindən kənar debeti, geri qaytarılan çıxılmaqla) əvvəl əvvəlki ayların əmək haqqını bağlayır; qalan hissə varsa, sənəd hissəvi də olsa ödənilmiş sayılır və ləğv edilmir. Ay bitməmiş verilən avans da ödənişdir.
+- Səhv sənədin özündə düzəldilir (düzəliş bloklanmır) və ya əvvəlcə ödəniş sənədi ləğv olunur. Ödənilməmiş sonrakı ayın sənədi ləğv edilə bilir.
