@@ -337,8 +337,9 @@ export function PayrollEditor({ id }: { id?: string }) {
   }, [doc, form, id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!doc) return;
-    // Corrected elsewhere: the window follows the document only while nothing is typed in it.
-    const untouched = !!form && doc.version !== base && snapshot(form) === baseline.current;
+    // Corrected elsewhere: the window follows the document only while nothing is typed in it and it is not being cancelled.
+    const untouched =
+      !!form && !cancel && doc.version !== base && snapshot(form) === baseline.current;
     if (!resync.current && !untouched) return;
     resync.current = false;
     const next = fromDetail(doc);
