@@ -67,6 +67,26 @@ export function Notice({
   );
 }
 
+/** The open document was changed elsewhere: what is typed stays until the user loads it anew. */
+export function OutdatedNotice({
+  version,
+  onReload,
+}: {
+  version: number | undefined;
+  onReload: () => void;
+}) {
+  return (
+    <Notice kind="warning">
+      Bu sənəd başqa yerdə dəyişdirilib (versiya {version}). Yazdıqlarınız ekranda qalır, amma köhnə
+      versiya üzərindən saxlanmır. Yenidən yükləsəniz, sənədin son halı açılır və yazdıqlarınız
+      silinir.{' '}
+      <button type="button" className="button secondary" onClick={onReload}>
+        Yenidən yüklə
+      </button>
+    </Notice>
+  );
+}
+
 export function Status({ status }: { status: 'draft' | 'posted' | 'cancelled' }) {
   const label = { draft: 'Qaralama', posted: 'Uçotda', cancelled: 'Ləğv edilib' }[status];
   return (

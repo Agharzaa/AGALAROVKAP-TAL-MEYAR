@@ -15,10 +15,10 @@ import { useCatalog } from '../catalog';
 import { rateHint, useAutoRate } from '../rates';
 import { ModuleFrame } from '../frame';
 import { day, money, stamp, toField } from '../format';
-import { dialogOpen, useMutation, useQuery } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
 import { viewTitle } from '../pages';
 import { accountOptions, Picker, subkontoOptions, type Option } from '../picker';
-import { Confirm, DateInput, Field, Notice, PostingRule } from '../ui';
+import { Confirm, DateInput, Field, Notice, PostingRule, OutdatedNotice } from '../ui';
 import { useWindow, useWorkspace } from '../workspace';
 import { EntryGrid, entryLinesFrom, toEntryInput, type EntryLine } from '../entry-grid';
 import { Postings, todayIso } from '../postings';
@@ -211,6 +211,16 @@ export function InvoiceEditor({
   const [cancel, setCancel] = useState(false);
   const [reason, setReason] = useState('');
   const doc = detail.data;
+  const edited = useEditedVersion(doc?.version, m, detail.reload);
+  const reopen = useRef(false);
+  const reload = () => {
+    m.clear();
+    setMessage('');
+    setWarning('');
+    reopen.current = true;
+    resync.current = true;
+    detail.reload();
+  };
   // The e-qaimə this invoice books: the one it was opened for, or the one it is bound to.
   const eqRef = eqDocumentId || doc?.eqDocumentId || '';
   const eqDoc = useQuery<EqDocumentDetail>(
@@ -250,13 +260,22 @@ export function InvoiceEditor({
     // An invoice opened from an e-qaimə is unsaved work from the start.
     baseline.current = snapshot(fresh);
     setForm(initial);
+    if (doc) edited.opened(doc.version);
   }, [doc, form, id, catalog, eq]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!doc || !resync.current) return;
+    if (!doc) return;
+    // Changed elsewhere: the window follows the document only while nothing is typed in it and it is
+    // not being cancelled.
+    const untouched =
+      !!form && !cancel && edited.behind(doc.version) && snapshot(form) === baseline.current;
+    if (!resync.current && !untouched) return;
     resync.current = false;
     const next = fromDetail(doc);
+    edited.opened(doc.version);
     baseline.current = snapshot(next);
-    setForm(next);
+    // Loaded anew, an invoice opened to book an e-qaimə is filled from it again.
+    setForm(reopen.current && eqDocumentId && eq ? fromEq(eq, next, true) : next);
+    reopen.current = false;
   }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = !!form && snapshot(form) !== baseline.current;
   useEffect(() => ws.setDirty(win.id, dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -319,7 +338,7 @@ export function InvoiceEditor({
       memo: form.memo,
       lines: form.lines.map((l) => toInput(l, direction)),
       ...(form.manual ? { postings: form.postings.map(toEntryInput) } : {}),
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: edited.version } : {}),
       ...(eqDocumentId ? { eqDocumentId } : {}),
     });
     if (!r) return;
@@ -334,6 +353,7 @@ export function InvoiceEditor({
         ? 'Düzəliş uçota alındı: köhnə yazılış storno edildi, yenisi yazıldı.'
         : `Qaimə ${r.number} uçota alındı${eq ? ` (DVX e-qaimə ${eq.number})` : ''}.`,
     );
+    edited.opened(r.version);
     resync.current = true;
     if (!id) {
       baseline.current = snapshot({ ...form, number: r.number ?? form.number });
@@ -395,7 +415,7 @@ export function InvoiceEditor({
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -451,6 +471,7 @@ export function InvoiceEditor({
         <>
           {eq && <EqBanner eq={eq} fresh={!!eqDocumentId && eq.state === 'waiting'} />}
           {m.error && <Notice onClose={m.clear}>{m.error.message}</Notice>}
+          {edited.outdated && <OutdatedNotice version={doc?.version} onReload={reload} />}
           {message && (
             <Notice kind="success" onClose={() => setMessage('')}>
               {message}
@@ -895,10 +916,11 @@ export function InvoiceEditor({
               type: 'invoice.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: edited.version!,
               reason,
             });
             if (r) {
+              edited.opened(r.version);
               setCancel(false);
               setMessage('Qaimə ləğv edildi: yazılışları storno edildi.');
               resync.current = true;

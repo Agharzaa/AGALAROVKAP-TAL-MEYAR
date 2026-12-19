@@ -11,9 +11,9 @@ import {
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { stamp } from '../format';
-import { dialogOpen, useMutation, useQuery } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
 import { viewTitle } from '../pages';
-import { Confirm, DateInput, Field, Notice, PostingRule } from '../ui';
+import { Confirm, DateInput, Field, Notice, PostingRule, OutdatedNotice } from '../ui';
 import { useWindow, useWorkspace } from '../workspace';
 
 interface Form {
@@ -48,6 +48,13 @@ export function OperationEditor({ id }: { id?: string }) {
   const [cancel, setCancel] = useState(false);
   const [reason, setReason] = useState('');
   const doc = detail.data;
+  const edited = useEditedVersion(doc?.version, m, detail.reload);
+  const reload = () => {
+    m.clear();
+    setMessage('');
+    resync.current = true;
+    detail.reload();
+  };
 
   useEffect(() => {
     if (form) return;
@@ -62,14 +69,24 @@ export function OperationEditor({ id }: { id?: string }) {
         };
     baseline.current = JSON.stringify({ ...initial, lines: initial.lines.map(toInput) });
     setForm(initial);
+    if (doc) edited.opened(doc.version);
   }, [doc, form, id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!doc || !resync.current) return;
+    if (!doc) return;
+    // Changed elsewhere: the window follows the document only while nothing is typed in it and it is
+    // not being cancelled.
+    const untouched =
+      !!form &&
+      !cancel &&
+      edited.behind(doc.version) &&
+      JSON.stringify({ ...form, lines: form.lines.map(toInput) }) === baseline.current;
+    if (!resync.current && !untouched) return;
     resync.current = false;
     const next = fromDetail(doc);
+    edited.opened(doc.version);
     baseline.current = JSON.stringify({ ...next, lines: next.lines.map(toInput) });
     setForm(next);
-  }, [doc]);
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty =
     !!form && JSON.stringify({ ...form, lines: form.lines.map(toInput) }) !== baseline.current;
   useEffect(() => ws.setDirty(win.id, dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -88,7 +105,7 @@ export function OperationEditor({ id }: { id?: string }) {
       date: form.date,
       memo: form.memo,
       lines: form.lines.map(toInput),
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: edited.version } : {}),
     });
     if (!r) return;
     if (close) {
@@ -100,6 +117,7 @@ export function OperationEditor({ id }: { id?: string }) {
         ? 'Düzəliş uçota alındı: köhnə yazılış storno edildi, yenisi yazıldı.'
         : `Sənəd ${r.number} uçota alındı.`,
     );
+    edited.opened(r.version);
     resync.current = true;
     if (!id) {
       baseline.current = JSON.stringify({
@@ -137,7 +155,7 @@ export function OperationEditor({ id }: { id?: string }) {
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -177,6 +195,7 @@ export function OperationEditor({ id }: { id?: string }) {
       notices={
         <>
           {m.error && <Notice onClose={m.clear}>{m.error.message}</Notice>}
+          {edited.outdated && <OutdatedNotice version={doc?.version} onReload={reload} />}
           {message && (
             <Notice kind="success" onClose={() => setMessage('')}>
               {message}
@@ -259,10 +278,11 @@ export function OperationEditor({ id }: { id?: string }) {
               type: 'operation.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: edited.version!,
               reason,
             });
             if (r) {
+              edited.opened(r.version);
               setCancel(false);
               setMessage('Sənəd ləğv edildi: yazılışları storno edildi.');
               resync.current = true;
