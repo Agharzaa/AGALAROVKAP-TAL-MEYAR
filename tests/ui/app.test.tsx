@@ -3359,7 +3359,8 @@ test('stage 9b: the muzdlu iş return opens on the quarter, by months; another q
   }
 });
 
-test('P2: lowering a paid salary asks for a reason and shows the overpayment', async () => {
+/** April paid 865.00 and lowered to 527.00: the window asking to confirm 338.00 is open. */
+async function overpaidWindow() {
   const h = harness();
   const s = seed(h);
   const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
@@ -3381,22 +3382,26 @@ test('P2: lowering a paid salary asks for a reason and shows the overpayment', a
     month: '2026-04',
     lines,
   } as never);
-  h.run({
-    type: 'operation.save',
-    companyId: s.companyId,
-    date: '2026-05-05',
-    memo: 'Ödəniş',
-    lines: [
-      {
-        dtAccount: '533',
-        dtSk: [worker],
-        ktAccount: '221.01',
-        ktSk: [catalog.cashboxes[0]!.id],
-        amount: '865',
-        memo: '',
-      },
-    ],
-  } as never);
+  /** A payment of the salary from the cash desk, made outside the payroll window. */
+  const pay = (amount: string, earlier?: { id: string; version: number }) =>
+    h.run({
+      type: 'operation.save',
+      companyId: s.companyId,
+      ...earlier,
+      date: '2026-05-05',
+      memo: 'Ödəniş',
+      lines: [
+        {
+          dtAccount: '533',
+          dtSk: [worker],
+          ktAccount: '221.01',
+          ktSk: [catalog.cashboxes[0]!.id],
+          amount,
+          memo: '',
+        },
+      ],
+    } as never);
+  const payment = pay('865');
   const net = () =>
     (
       h.ledger.query({
@@ -3405,8 +3410,8 @@ test('P2: lowering a paid salary asks for a reason and shows the overpayment', a
         id: doc.id,
       }) as PayrollDocumentDetail
     ).net;
-  try {
-    const user = userEvent.setup();
+  const user = userEvent.setup();
+  const open = async () => {
     render(<App />);
     await screen.findByRole('navigation', { name: 'Əsas menyu' });
     await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
@@ -3418,12 +3423,97 @@ test('P2: lowering a paid salary asks for a reason and shows the overpayment', a
     await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Artıq ödəniş yaranır' }));
     dialog.getByText('338,00');
+    return dialog;
+  };
+  return { h, s, pay, payment, net, user, open };
+}
+
+test('P2: lowering a paid salary asks for a reason and shows the overpayment', async () => {
+  const { h, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
     const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
     assert.ok((confirm as HTMLButtonElement).disabled, 'a reason is required');
     assert.equal(net(), '865.00', 'nothing is saved before the confirmation');
     await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
     await user.click(confirm);
     await within(pane()).findByText(/Bu sənəd üzrə artıq ödəniş: Sürücü Məmmədov — 338,00 AZN/);
+    assert.equal(net(), '527.00');
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: the payment changed while the window is open — the old amount is refused, the new one asked', async () => {
+  const { h, pay, payment, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    pay('800', payment as never);
+    await user.click(confirm);
+    // 800.00 − 527.00: the new amount is shown, nothing was saved, a new confirmation is needed.
+    await dialog.findByText('273,00');
+    assert.ok(!dialog.queryByText('338,00'));
+    assert.equal(net(), '865.00');
+    assert.ok((confirm as HTMLButtonElement).disabled, 'the new amount is confirmed anew');
+    dialog.getByText(/Ödəniş dəyişib/);
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    await user.click(confirm);
+    await within(pane()).findByText(/Bu sənəd üzrə artıq ödəniş: Sürücü Məmmədov — 273,00 AZN/);
+    assert.equal(net(), '527.00');
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: another window’s payment reaches the open confirmation at once and takes the old one back', async () => {
+  const { h, s, payment, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    // Through the bridge, as another window does: every window is told of the change.
+    const { api } = await import('../../src/renderer/api');
+    await act(async () => {
+      await api.command(
+        {
+          type: 'operation.cancel',
+          companyId: s.companyId,
+          id: payment.id,
+          version: payment.version,
+          reason: 'Sınaq',
+        } as never,
+        'another-window-cancel',
+      );
+    });
+    await waitFor(() => assert.ok(!screen.queryByRole('dialog', { name: 'Artıq ödəniş yaranır' })));
+    await within(pane()).findByText(/Ödəniş dəyişib/);
+    assert.ok(!confirm.isConnected);
+    assert.equal(net(), '865.00');
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: the payment undone while the window is open — the old confirmation saves nothing', async () => {
+  const { h, s, payment, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    h.run({
+      type: 'operation.cancel',
+      companyId: s.companyId,
+      id: payment.id,
+      version: payment.version,
+      reason: 'Sınaq',
+    } as never);
+    await user.click(dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' }));
+    await waitFor(() => assert.ok(!screen.queryByRole('dialog', { name: 'Artıq ödəniş yaranır' })));
+    assert.equal(net(), '865.00');
+    await within(pane()).findByText(/Ödəniş dəyişib/);
+    await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+    await within(pane()).findByText(/Düzəliş uçota alındı/);
     assert.equal(net(), '527.00');
   } finally {
     h.close();

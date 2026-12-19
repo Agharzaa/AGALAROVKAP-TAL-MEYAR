@@ -274,6 +274,16 @@ test('P2: lowering a paid salary needs a reason and the very overpayment it leav
   assert.ok(payment.id);
 });
 
+test('P2: a confirmation of an overpayment that is no longer there saves nothing', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  const payment = s.pay('2026-10-05', [[s.a, '865']]);
+  s.run({ type: 'bank.cancel', ...s.ref(payment), reason: 'Sınaq' });
+  const low = s.lines('2026-09', '600');
+  s.refused(() => s.save('2026-09', low, doc, [[s.a, '338']]), /Ödəniş dəyişib/);
+  s.save('2026-09', low, doc);
+});
+
 test('P2: the overpayment is not taken for the next month’s payment and is not withheld', (t) => {
   const s = setup(t);
   const doc = s.save('2026-09', s.lines('2026-09'));

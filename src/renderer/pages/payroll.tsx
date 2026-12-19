@@ -286,7 +286,12 @@ export function PayrollEditor({ id }: { id?: string }) {
   const [cancel, setCancel] = useState(false);
   const [reason, setReason] = useState('');
   /** A correction below what was paid (P2): the overpayments it leaves, waiting for a reason. */
-  const [over, setOver] = useState<{ rows: Overpaid[]; close: boolean } | null>(null);
+  const [over, setOver] = useState<{
+    rows: Overpaid[];
+    close: boolean;
+    version: number;
+    changed?: boolean;
+  } | null>(null);
   const [overReason, setOverReason] = useState('');
   const doc = detail.data;
   const snapshot = (f: Form) => JSON.stringify({ ...f, lines: f.lines.map(toInput) });
@@ -357,28 +362,44 @@ export function PayrollEditor({ id }: { id?: string }) {
   }, [form?.month, sets.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locked = doc?.status === 'cancelled';
+  const overpaidNow = (d: PayrollDocumentDetail, f: Form) =>
+    overpaidBy(
+      d,
+      f.lines,
+      f.lines.map((l) =>
+        compute(
+          l,
+          rates?.rates ?? null,
+          exemptionFor(
+            catalog?.employees.find((e) => e.id === l.employeeId),
+            f.month,
+          ),
+        ),
+      ),
+    );
+  // The payment changed while the confirmation was open: the new amounts are shown and confirmed
+  // anew. A new version of the document is the correction itself, just saved.
+  useEffect(() => {
+    if (!over || !doc || !form || doc.version !== over.version) return;
+    const rows = overpaidNow(doc, form);
+    if (JSON.stringify(rows) === JSON.stringify(over.rows)) return;
+    m.clear();
+    setOverReason('');
+    if (rows.length) setOver({ ...over, rows, changed: true });
+    else {
+      setOver(null);
+      setFillError('Ödəniş dəyişib: artıq ödəniş qalmayıb. Düzəlişi yenidən uçota alın.');
+    }
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   async function save(close = false, overpaid?: { reason: string; rows: Overpaid[] }) {
     if (!form || locked || m.busy) return;
     setMessage('');
     if (doc && !overpaid) {
-      const rows = overpaidBy(
-        doc,
-        form.lines,
-        form.lines.map((l) =>
-          compute(
-            l,
-            rates?.rates ?? null,
-            exemptionFor(
-              catalog?.employees.find((e) => e.id === l.employeeId),
-              form.month,
-            ),
-          ),
-        ),
-      );
+      const rows = overpaidNow(doc, form);
       if (rows.length) {
         m.clear();
         setOverReason('');
-        setOver({ rows, close });
+        setOver({ rows, close, version: doc.version });
         return;
       }
     }
@@ -890,6 +911,11 @@ export function PayrollEditor({ id }: { id?: string }) {
           onCancel={() => setOver(null)}
           onConfirm={() => save(over.close, { reason: overReason, rows: over.rows })}
         >
+          {over.changed && (
+            <Notice kind="warning">
+              Ödəniş dəyişib: yeni məbləğə baxın, səbəbi yazıb yenidən təsdiqləyin.
+            </Notice>
+          )}
           <p>Bu düzəlişdən sonra işçiyə sənəddəkindən çox ödənilmiş olur:</p>
           <table className="grid" aria-label="Artıq ödəniş">
             <thead>

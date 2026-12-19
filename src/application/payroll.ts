@@ -675,7 +675,6 @@ function confirmOverpaid(
       was: x.excess,
     }))
     .filter((x) => x.excess > x.was);
-  if (!grown.length) return undefined;
   const given = new Map(confirmed?.lines.map((l) => [l.employeeId, parseMoney(l.amount)]));
   const what = grown
     .map(
@@ -689,6 +688,14 @@ function confirmOverpaid(
       'overpaid',
       'conflict',
     );
+  // What was confirmed is no longer so (the payment was changed or undone meanwhile).
+  if (confirmed?.lines.some((l) => !grown.some((x) => x.employeeId === l.employeeId)))
+    throw new DomainError(
+      'Ödəniş dəyişib: təsdiqlənən artıq ödəniş artıq yoxdur. Düzəlişi yenidən uçota alın.',
+      'overpaid',
+      'conflict',
+    );
+  if (!grown.length) return undefined;
   const reason = parseText(confirmed!.reason, 'Düzəlişin səbəbi', 240);
   return {
     reason,
