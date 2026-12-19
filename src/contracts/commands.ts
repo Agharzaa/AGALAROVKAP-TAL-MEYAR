@@ -459,6 +459,13 @@ export const commandSchema = z.discriminatedUnion('type', [
     number: text(40).default(''),
     memo: text(500).default(''),
     lines: z.array(payrollLineInput).min(1).max(300),
+    /** A correction below what was paid (P2): why, and the overpayment it leaves, by employee. */
+    overpaid: z
+      .object({
+        reason: text(240),
+        lines: z.array(z.object({ employeeId: id, amount: decimal })).max(300),
+      })
+      .optional(),
   }),
   z.object({ type: z.literal('payroll.cancel'), ...base, id, version, reason: text(240) }),
   z.object({

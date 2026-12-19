@@ -244,6 +244,21 @@ export function payrollFor(
   return out;
 }
 
+/**
+ * What an entry on 533 outside the payrolls is, by the account it meets (P2, QERARLAR 2026-12-19).
+ * Money is only what meets 22x. `otherDebit` / `otherCredit` (an opening balance owed by the
+ * employee, 244, another employee's 533) have no rule of their own yet (MUHASIB-SUALLARI §37):
+ * they count as paid / given back, as they always did.
+ */
+export function kindOf533(
+  side: 'dt' | 'kt',
+  counter: string,
+): 'payment' | 'return' | 'withheld' | 'accrual' | 'otherDebit' | 'otherCredit' {
+  if (counter.startsWith('22')) return side === 'dt' ? 'payment' : 'return';
+  if (side === 'dt') return /^(521|522|538)(\.|$)/.test(counter) ? 'withheld' : 'otherDebit';
+  return /^(244|533)(\.|$)/.test(counter) ? 'otherCredit' : 'accrual';
+}
+
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 

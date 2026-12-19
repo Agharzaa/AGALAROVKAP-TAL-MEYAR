@@ -1049,5 +1049,5 @@ Rəqəmlər və kontragent adları repozitoriyaya yazılmır: tam cədvəl yerli
 
 ## P2 — ödənilmiş əmək haqqı sənədi (19.12.2026, branch `fix/p2-payroll-cancel`, buraxılmayıb)
 
-- Ləğvin bloklanması yazılıb (`guardPaid`, `src/application/payroll.ts`), amma **tamamlanmış sayılmır**: P3 (ödənilmiş işçi silinəndən sonra ləğv keçir) və P5 (əl ilə hesablama qaytarılan pul sayılır) açıqdır — `tests/integration/payroll-paid.test.ts`-də `todo` sınaqlarıdır.
-- Ödəniş anlayışı və düzəliş qaydası istifadəçinin qərarını gözləyir: `docs/MUHASIB-SUALLARI.md` §37.
+- Təsdiqlənən qayda (QERARLAR 2026-12-19) yazılıb: ləğv yoxlaması silinmiş işçini də görür (P3), əl ilə hesablama qaytarılan pul sayılmır (P5), azaltma və silmə səbəb və təsdiqlə. Məntiq `src/application/payroll-paid.ts`, sınaqlar `tests/integration/payroll-paid.test.ts`.
+- Codex-in baxışını gözləyir. Açıq: ayın dəyişdirilməsi, açılış debeti, 244 — `docs/MUHASIB-SUALLARI.md` §37.

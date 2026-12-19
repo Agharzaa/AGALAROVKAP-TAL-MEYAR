@@ -2,11 +2,15 @@
  * P2 — a payroll that was paid (QERARLAR 2026-12-19; open questions: MUHASIB-SUALLARI §37).
  * "P2:" tests hold the approved rule and the ledger's invariants. "P2 hazırkı:" tests only record
  * what the program does today where no rule is decided yet: they are expected to change with it.
- * The `todo` tests are known gaps in the approved rule.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { PayrollFillLine } from '../../src/contracts/queries.js';
+import type {
+  PayrollDocumentDetail,
+  PayrollFillLine,
+  PayrollSettlementRow,
+  PayslipView,
+} from '../../src/contracts/queries.js';
 import { fixture } from './fixture.js';
 
 type Doc = { id?: string; version?: number; number?: string };
@@ -41,8 +45,31 @@ function setup(t: Parameters<typeof fixture>[0]) {
       salary: l.employeeId === a ? salaryOfA : '1000',
     }));
   const ref = (d: Doc) => ({ id: d.id, version: d.version });
-  const save = (month: string, list: object[], d?: Doc) =>
-    run({ type: 'payroll.save', month, lines: list, ...(d ? ref(d) : {}) });
+  /** `over`: the overpayments confirmed, by employee. */
+  const save = (month: string, list: object[], d?: Doc, over?: [string, string][]) =>
+    run({
+      type: 'payroll.save',
+      month,
+      lines: list,
+      ...(d ? ref(d) : {}),
+      ...(over
+        ? {
+            overpaid: {
+              reason: 'Maaş səhv yazılıb',
+              lines: over.map(([employeeId, amount]) => ({ employeeId, amount })),
+            },
+          }
+        : {}),
+    });
+  /** What the document shows as paid for it: [employee, paid, overpaid]. */
+  const paidOf = (d: Doc) =>
+    f
+      .query<PayrollDocumentDetail>({
+        type: 'payrollDocument',
+        companyId: f.companyId,
+        id: d.id!,
+      })
+      .paid.map((x) => [x.name, x.paid, x.excess]);
   const cancel = (d: Doc) => run({ type: 'payroll.cancel', ...ref(d), reason: 'Sınaq' });
   const pay = (date: string, list: [string, string][]) =>
     f.bank(
@@ -78,7 +105,7 @@ function setup(t: Parameters<typeof fixture>[0]) {
     assert.throws(command, message);
     assert.equal(snapshot(), before, 'a refused command changes nothing');
   };
-  return { f, run, account, a, b, lines, save, cancel, pay, ref, owed, refused };
+  return { f, run, account, a, b, lines, save, cancel, pay, paidOf, ref, owed, refused };
 }
 const PAID = /artıq ödənilib/;
 const CLOSED = /Uçot dövrü .* bağlanıb/;
@@ -201,50 +228,201 @@ test('P2: a payment written to the wrong employee is corrected in its line, the 
   assert.deepEqual([s.owed(s.a), s.owed(s.b)], [86_500n, 0n]);
 });
 
-// Known gaps in the approved rule --------------------------------------------------------------
+// Lowering a paid salary, removing a paid employee ---------------------------------------------
 
-test(
-  'P2: removing the paid employee first does not open the cancelling',
-  { todo: 'P3: yoxlama yalnız cari versiyanın işçilərinə baxır (MUHASIB-SUALLARI §37)' },
-  (t) => {
-    const s = setup(t);
-    const doc = s.save('2026-09', s.lines('2026-09'));
-    s.pay('2026-10-05', [[s.a, '865']]);
-    const without = s.save(
-      '2026-09',
-      s.lines('2026-09').filter((l) => l.employeeId !== s.a),
-      doc,
+const OVERPAID = /artıq ödəniş yaradır/;
+const without = (list: { employeeId: string }[], employee: string) =>
+  list.filter((l) => l.employeeId !== employee);
+
+test('P2: lowering a paid salary needs a reason and the very overpayment it leaves', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  const payment = s.pay('2026-10-05', [[s.a, '865']]);
+  const low = s.lines('2026-09', '600');
+  s.refused(() => s.save('2026-09', low, doc), /İşçi A — ödənilib 865\.00.*527\.00.*338\.00/);
+  s.refused(() => s.save('2026-09', low, doc, [[s.a, '300']]), OVERPAID);
+  s.refused(() => s.save('2026-09', low, doc, [[s.b, '338']]), OVERPAID);
+  s.refused(
+    () =>
+      s.run({
+        type: 'payroll.save',
+        month: '2026-09',
+        lines: low,
+        ...s.ref(doc),
+        overpaid: { reason: '  ', lines: [{ employeeId: s.a, amount: '338.00' }] },
+      }),
+    /səbəb/i,
+  );
+  const money = () =>
+    JSON.stringify(
+      s.f.db.all("SELECT * FROM postings WHERE kt_account='223.01' ORDER BY rowid"),
+      (_, v: unknown) => (typeof v === 'bigint' ? String(v) : v),
     );
-    s.refused(() => s.cancel(without), PAID);
-  },
-);
+  const before = money();
+  const lowered = s.save('2026-09', low, doc, [[s.a, '338.00']]);
+  assert.equal(money(), before, 'the payment is as it was');
+  assert.equal(s.owed(s.a), -33_800n);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '865.00', '338.00']]);
+  const audit = s.f.db.all(
+    "SELECT detail FROM audit WHERE action LIKE 'Düzəliş%' ORDER BY seq DESC LIMIT 1",
+  );
+  assert.match(JSON.stringify(audit), /Maaş səhv yazılıb.*338\.00/);
+  s.refused(() => s.cancel(lowered), /865\.00.*338\.00 AZN artıq ödənişdir/);
+  // Nothing new to confirm: the overpayment does not grow.
+  const again = s.save('2026-09', s.lines('2026-09', '700'), lowered);
+  assert.equal(s.paidOf(again)[0]![1], '865.00');
+  assert.ok(payment.id);
+});
 
-test(
-  'P2: an accrual written by hand is not money given back',
-  { todo: 'P5: Dt 721 / Kt 533 qaytarılan pul sayılır (MUHASIB-SUALLARI §37)' },
-  (t) => {
-    const s = setup(t);
-    const doc = s.save('2026-09', s.lines('2026-09'));
-    s.pay('2026-10-05', [[s.a, '100']]);
-    const expense = s.f.item('expenseItem', 'Bank xidmətləri');
-    s.f.operation('2026-10-06', [s.f.line('721', [expense], '533', [s.a], '100')]);
-    s.refused(() => s.cancel(doc), PAID);
-  },
-);
-
-// Today's behaviour, not a decision -------------------------------------------------------------
-
-test('P2 hazırkı: lowering a paid salary is saved, the excess is taken as the next month’s payment', (t) => {
+test('P2: the overpayment is not taken for the next month’s payment and is not withheld', (t) => {
   const s = setup(t);
   const doc = s.save('2026-09', s.lines('2026-09'));
   s.pay('2026-10-05', [[s.a, '865']]);
-  const lowered = s.save('2026-09', s.lines('2026-09', '600'), doc);
-  assert.equal(s.owed(s.a), -33_800n);
-  s.refused(() => s.cancel(lowered), PAID);
+  const lowered = s.save('2026-09', s.lines('2026-09', '600'), doc, [[s.a, '338']]);
   const october = s.save('2026-10', s.lines('2026-10'));
-  assert.equal(s.owed(s.a), 52_700n, '865.00 of October less 338.00');
-  s.refused(() => s.cancel(october), /338\.00/);
+  assert.equal(s.owed(s.a), 52_700n, '865.00 of October less 338.00, by the balance alone');
+  assert.deepEqual(s.paidOf(october), []);
+  s.cancel(october);
+  const paidOctober = s.save('2026-10', s.lines('2026-10'));
+  s.pay('2026-11-05', [[s.a, '865']]);
+  s.refused(() => s.cancel(paidOctober), /865\.00/);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '865.00', '338.00']]);
 });
+
+test('P2 (P3): a paid employee taken out of the payroll still keeps it from being cancelled', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  const payment = s.pay('2026-10-05', [[s.a, '865']]);
+  const rest = without(s.lines('2026-09'), s.a);
+  s.refused(() => s.save('2026-09', rest, doc), /İşçi A.*865\.00/);
+  const removed = s.save('2026-09', rest, doc, [[s.a, '865']]);
+  assert.equal(s.owed(s.a), -86_500n);
+  assert.deepEqual(s.paidOf(removed), [['İşçi A', '865.00', '865.00']]);
+  s.refused(() => s.cancel(removed), /İşçi A.*865\.00/);
+  // Another correction does not lose sight of them, nor does it ask again.
+  const later = s.save('2026-09', without(s.lines('2026-09'), s.a), {
+    ...removed,
+  });
+  s.refused(() => s.cancel(later), /İşçi A.*865\.00/);
+  // October's payroll of the same employee is unpaid: nothing holds it.
+  s.cancel(s.save('2026-10', s.lines('2026-10')));
+  // Put back, the money is the salary's again.
+  const back = s.save('2026-09', s.lines('2026-09'), later);
+  assert.deepEqual(s.paidOf(back), [['İşçi A', '865.00', '0.00']]);
+  s.run({ type: 'bank.cancel', ...s.ref(payment), reason: 'Sınaq' });
+  s.cancel(back);
+  assert.deepEqual([s.owed(s.a), s.owed(s.b)], [0n, 0n]);
+});
+
+test('P2: a removed employee never paid for this document does not hold it', (t) => {
+  const s = setup(t);
+  const september = s.save('2026-09', s.lines('2026-09'));
+  const october = s.save('2026-10', s.lines('2026-10'));
+  s.pay('2026-10-05', [[s.a, '865']]);
+  // The money is September's: October is corrected and cancelled freely.
+  const rest = s.save('2026-10', without(s.lines('2026-10'), s.a), october);
+  s.cancel(rest);
+  s.refused(() => s.cancel(september), PAID);
+});
+
+test('P2: a payment undone or given back closes the overpayment; a later payment is not taken for it', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  const payment = s.pay('2026-10-05', [[s.a, '865']]);
+  const lowered = s.save('2026-09', s.lines('2026-09', '600'), doc, [[s.a, '338']]);
+  // Part of it, then the rest: only money closes it.
+  s.f.bank('in', '2026-10-07', s.account, [s.f.bankLine('533', [s.a], '100')]);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '765.00', '238.00']]);
+  const back = s.f.bank('in', '2026-10-08', s.account, [s.f.bankLine('533', [s.a], '238')]);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '527.00', '0.00']]);
+  s.run({ type: 'bank.cancel', ...s.ref(back), reason: 'Sınaq' });
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '765.00', '238.00']]);
+  // The payment itself was wrong and is undone: new money pays the months as they stand now.
+  s.run({ type: 'bank.cancel', ...s.ref(payment), reason: 'Sınaq' });
+  const october = s.save('2026-10', s.lines('2026-10'));
+  s.pay('2026-11-05', [[s.a, '1492']]);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '527.00', '0.00']]);
+  assert.deepEqual(s.paidOf(october), [['İşçi A', '865.00', '0.00']]);
+});
+
+test('P2: overpayments of several employees are confirmed one by one; a part payment counts as it is', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  s.pay('2026-10-05', [
+    [s.a, '865'],
+    [s.b, '300'],
+  ]);
+  const low = s.lines('2026-09').map((l) => ({ ...l, salary: '600' }));
+  // B was paid 300.00 of 527.00: nothing beyond it.
+  const lowered = s.save('2026-09', low, doc, [[s.a, '338']]);
+  const lower = low.map((l) => ({ ...l, salary: '200' }));
+  s.refused(() => s.save('2026-09', lower, lowered, [[s.a, '683']]), /İşçi B/);
+  assert.deepEqual(
+    s.paidOf(lowered).map((x) => x.slice(0, 2)),
+    [
+      ['İşçi A', '865.00'],
+      ['İşçi B', '300.00'],
+    ],
+  );
+});
+
+// What is money on 533 and what is not ----------------------------------------------------------
+
+test('P2 (P5): an accrual written by hand is not money given back', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  s.pay('2026-10-05', [[s.a, '100']]);
+  const expense = s.f.item('expenseItem', 'Bank xidmətləri');
+  s.f.operation('2026-10-06', [s.f.line('721', [expense], '533', [s.a], '100')]);
+  s.refused(() => s.cancel(doc), /İşçi A.*100\.00/);
+});
+
+test('P2: tax withheld by hand (Dt 533 / Kt 521.03) is not a payment', (t) => {
+  const s = setup(t);
+  const doc = s.save('2026-09', s.lines('2026-09'));
+  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
+  s.f.operation('2026-10-05', [s.f.line('533', [s.a], '521.03', [kind], '100')]);
+  assert.deepEqual(s.paidOf(doc), []);
+  s.cancel(doc);
+});
+
+test('P2: the payslip and the settlements tell payments, returns, accruals and withholdings apart', (t) => {
+  const s = setup(t);
+  s.save('2026-09', s.lines('2026-09'));
+  const expense = s.f.item('expenseItem', 'Bank xidmətləri');
+  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
+  s.pay('2026-10-05', [[s.a, '865']]);
+  s.f.bank('in', '2026-10-06', s.account, [s.f.bankLine('533', [s.a], '65')]);
+  s.f.operation('2026-10-07', [
+    s.f.line('721', [expense], '533', [s.a], '100'),
+    s.f.line('533', [s.a], '521.03', [kind], '10'),
+  ]);
+  const slip = s.f.query<PayslipView>({
+    type: 'payslip',
+    companyId: s.f.companyId,
+    employeeId: s.a,
+    month: '2026-10',
+  });
+  assert.deepEqual(
+    [slip.accrued, slip.withheld, slip.paid].map((l) => l.map((x) => x.amount)),
+    [['100.00'], ['10.00'], ['865.00', '-65.00']],
+  );
+  assert.deepEqual([slip.opening, slip.closing], ['865.00', '155.00']);
+  const row = s.f
+    .query<PayrollSettlementRow[]>({
+      type: 'payrollSettlements',
+      companyId: s.f.companyId,
+      from: '2026-10-01',
+      to: '2026-10-31',
+    })
+    .find((x) => x.employeeId === s.a)!;
+  assert.deepEqual(
+    [row.accrued, row.withheld, row.paid, row.closing],
+    ['100.00', '10.00', '800.00', '155.00'],
+  );
+});
+
+// Today's behaviour, not a decision -------------------------------------------------------------
 
 test('P2 hazırkı: moving a paid payroll past an unpaid month hands its payment to that month', (t) => {
   const s = setup(t);
@@ -258,21 +436,26 @@ test('P2 hazırkı: moving a paid payroll past an unpaid month hands its payment
   assert.equal(s.owed(s.a), 0n);
 });
 
-test('P2 hazırkı: tax withheld by hand (Dt 533 / Kt 521.03) also counts as paid', (t) => {
-  const s = setup(t);
-  const doc = s.save('2026-09', s.lines('2026-09'));
-  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
-  s.f.operation('2026-10-05', [s.f.line('533', [s.a], '521.03', [kind], '100')]);
-  s.refused(() => s.cancel(doc), PAID);
+test('P2 hazırkı: an opening debit and Dt 533 / Kt 244 hold the payroll as paid', (t) => {
+  for (const [account, sk] of [
+    ['343', (): string[] => []],
+    ['244.01', (a: string) => [a]],
+  ] as const) {
+    const s = setup(t);
+    s.f.operation('2026-08-01', [s.f.line('533', [s.a], account, sk(s.a), '100')]);
+    const doc = s.save('2026-09', s.lines('2026-09'));
+    s.refused(() => s.cancel(doc), /İşçi A.*100\.00/);
+  }
 });
 
-test('P2 hazırkı: an overpaid 338.00 moved to 244 is withheld from the next payroll', (t) => {
+test('P2 hazırkı: an overpayment moved to 244 by hand leaves 533 and can be withheld by hand', (t) => {
   const s = setup(t);
   const doc = s.save('2026-09', s.lines('2026-09'));
   s.pay('2026-10-05', [[s.a, '865']]);
-  s.save('2026-09', s.lines('2026-09', '600'), doc);
+  const lowered = s.save('2026-09', s.lines('2026-09', '600'), doc, [[s.a, '338']]);
   s.f.operation('2026-10-08', [s.f.line('244.01', [s.a], '533', [s.a], '338')]);
   assert.equal(s.owed(s.a), 0n);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '527.00', '0.00']]);
   s.save(
     '2026-10',
     s.lines('2026-10').map((l) =>

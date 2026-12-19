@@ -13,6 +13,7 @@ import type {
   CashDocumentSummary,
   Catalog,
   InvoiceSummary,
+  PayrollDocumentDetail,
   StatementView,
   TrialBalance,
 } from '../../src/contracts/queries';
@@ -3353,6 +3354,77 @@ test('stage 9b: the muzdlu iş return opens on the quarter, by months; another q
     );
     report.getByText(/May 2026: uçotda əmək haqqı sənədi yoxdur/);
     report.getByRole('cell', { name: '5AAA111' });
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: lowering a paid salary asks for a reason and shows the overpayment', async () => {
+  const h = harness();
+  const s = seed(h);
+  const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
+  const group = catalog.items.find((i) => i.role === 'defaultProductGroup')!.id;
+  const worker = h.run({
+    type: 'employee.save',
+    companyId: s.companyId,
+    name: 'Sürücü Məmmədov',
+    hired: '2026-01-12',
+    salary: '1000',
+    expenseAccount: '701',
+    expenseSk: [group, ''],
+    archived: false,
+  } as never).id;
+  const lines = h.ledger.query({ type: 'payrollFill', companyId: s.companyId, month: '2026-04' });
+  const doc = h.run({
+    type: 'payroll.save',
+    companyId: s.companyId,
+    month: '2026-04',
+    lines,
+  } as never);
+  h.run({
+    type: 'operation.save',
+    companyId: s.companyId,
+    date: '2026-05-05',
+    memo: 'Ödəniş',
+    lines: [
+      {
+        dtAccount: '533',
+        dtSk: [worker],
+        ktAccount: '221.01',
+        ktSk: [catalog.cashboxes[0]!.id],
+        amount: '865',
+        memo: '',
+      },
+    ],
+  } as never);
+  const net = () =>
+    (
+      h.ledger.query({
+        type: 'payrollDocument',
+        companyId: s.companyId,
+        id: doc.id,
+      }) as PayrollDocumentDetail
+    ).net;
+  try {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Əsas menyu' });
+    await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Əmək haqqının hesablanması' }));
+    await user.dblClick(await within(pane()).findByText('ƏH-000001'));
+    const salary = await within(pane()).findByLabelText('Sətir 1: əmək haqqı');
+    await user.clear(salary);
+    await user.type(salary, '600');
+    await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Artıq ödəniş yaranır' }));
+    dialog.getByText('338,00');
+    const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
+    assert.ok((confirm as HTMLButtonElement).disabled, 'a reason is required');
+    assert.equal(net(), '865.00', 'nothing is saved before the confirmation');
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    await user.click(confirm);
+    await within(pane()).findByText(/Bu sənəd üzrə artıq ödəniş: Sürücü Məmmədov — 338,00 AZN/);
+    assert.equal(net(), '527.00');
   } finally {
     h.close();
   }

@@ -11,6 +11,7 @@ import type { Chart } from '../domain/chart.js';
 import { DomainError } from '../domain/errors.js';
 import { formatMinor, parseMoney, type Minor } from '../domain/money.js';
 import {
+  kindOf533,
   monthBounds,
   noExemption,
   secondJob,
@@ -25,6 +26,7 @@ import {
   type SalaryPeriod,
   type RatesInput,
 } from '../domain/payroll.js';
+import { paidParts, type PaidPart } from './payroll-paid.js';
 import { checkPostings, storno, type Posting } from '../domain/posting.js';
 import { monthEnd } from '../domain/rates.js';
 import { numberKey, parseDate, parseText } from '../domain/values.js';
@@ -529,6 +531,7 @@ export function savePayroll(tx: Tx, cmd: CommandOf<'payroll.save'>): CommandResu
   const chart = tx.chart(cmd.companyId);
   tx.open(cmd.companyId, date, 'month');
   const now = tx.clock.now();
+  const paid = existing ? paidParts(tx.db, cmd.companyId, id) : new Map<string, PaidPart>();
   if (existing) {
     const before = tx.entryPostings(cmd.companyId, PAYROLL, id, Number(existing.version));
     tx.open(cmd.companyId, before.date, 'month');
@@ -543,6 +546,7 @@ export function savePayroll(tx: Tx, cmd: CommandOf<'payroll.save'>): CommandResu
     tx.db.run('DELETE FROM payroll_lines WHERE document_id=?', id);
   }
   const { lines, postings } = readLines(tx, cmd.companyId, chart, rates.rates, month, cmd.lines);
+  const overpaid = confirmOverpaid(tx, cmd.companyId, paid, lines, cmd.overpaid);
   const version = existing ? Number(existing.version) + 1 : 1;
   if (existing)
     tx.db.run(
@@ -612,6 +616,7 @@ export function savePayroll(tx: Tx, cmd: CommandOf<'payroll.save'>): CommandResu
     number,
     memo,
     rates: rates.from,
+    ...(overpaid ? { overpaid: { reason: overpaid.reason, lines: overpaid.lines } } : {}),
     lines: lines.map((l) => ({
       employee: l.name,
       salary: formatMinor(l.salary),
@@ -626,72 +631,77 @@ export function savePayroll(tx: Tx, cmd: CommandOf<'payroll.save'>): CommandResu
     existing ? 'Düzəliş edildi (storno + yeni yazılış)' : 'Uçota alındı',
     LABEL,
     id,
-    `${number} · ${month} · ${lines.length} işçi · ${formatMinor(total)} AZN`,
+    `${number} · ${month} · ${lines.length} işçi · ${formatMinor(total)} AZN${overpaid ? ` · ${overpaid.text}` : ''}`,
   );
   return { id, version, number };
 }
 
 /**
- * P2 (19.12.2026): a payroll already paid, even in part, is not cancelled, as an invoice is not.
- * What an employee was paid (533 outside the payrolls, less what came back) settles the earlier
- * payrolls first; anything left over was paid on this one or ahead of it. Which entries of 533 are
- * payments, and employees removed from the document, are open questions (MUHASIB-SUALLARI §37).
+ * P2 (QERARLAR 2026-12-19): a payroll already paid, even in part, is not cancelled, as an invoice is
+ * not — nor while an employee taken out of it, or lowered in it, still has its money.
  */
-function guardPaid(
-  tx: Tx,
-  companyId: string,
-  id: string,
-  number: string,
-  date: string,
-  postings: readonly Posting[],
-) {
-  const employees = new Set(
-    postings.flatMap((p) => [p.dt, p.kt].filter((s) => s.account === '533').map((s) => s.sk[0]!)),
-  );
-  for (const employee of employees) {
-    const sums = tx.db.get(
-      `SELECT COALESCE(SUM(CASE WHEN type<>?3 THEN a END),0) AS paid,
-              COALESCE(-SUM(CASE WHEN type=?3 AND source<>?4 AND date<?5 THEN a END),0) AS earlier
-       FROM (
-         SELECT e.source_type AS type, e.source_id AS source, p.date AS date, p.amount AS a
-           FROM postings p JOIN entries e ON e.id=p.entry_id
-           WHERE p.company_id=?1 AND p.dt_account='533' AND p.dt_s1=?2
-         UNION ALL
-         SELECT e.source_type, e.source_id, p.date, -p.amount
-           FROM postings p JOIN entries e ON e.id=p.entry_id
-           WHERE p.company_id=?1 AND p.kt_account='533' AND p.kt_s1=?2
-       )`,
-      companyId,
-      employee,
-      PAYROLL,
-      id,
-      date,
-    )!;
-    const earlier = sums.earlier as bigint;
-    const left = (sums.paid as bigint) - (earlier > 0n ? earlier : 0n);
-    if (left <= 0n) continue;
-    const payers = tx.db
-      .all(
-        `SELECT e.source_number AS n FROM postings p JOIN entries e ON e.id=p.entry_id
-         WHERE p.company_id=? AND p.dt_account='533' AND p.dt_s1=? AND e.source_type<>?
-         GROUP BY e.source_type, e.source_id HAVING SUM(p.amount)>0
-         ORDER BY MAX(p.date) DESC LIMIT 3`,
-        companyId,
-        employee,
-        PAYROLL,
-      )
-      .map((r) => str(r.n));
-    const name = str(
-      tx.db.get('SELECT name FROM employees WHERE company_id=? AND id=?', companyId, employee)
-        ?.name ?? '',
-    );
+function guardPaid(tx: Tx, companyId: string, id: string, number: string) {
+  for (const [employee, x] of paidParts(tx.db, companyId, id)) {
+    if (x.paid <= 0n) continue;
     throw new DomainError(
-      `${number}: ${name} üzrə ${formatMinor(left)} AZN artıq ödənilib (${payers.join(', ')}), ödənilmiş əmək haqqı ləğv edilmir. Hesablama səhvdirsə, onu sənədin özündə düzəldin; ödəniş sənədi yalnız ödənişin özü səhv yazılıbsa dəyişdirilir.`,
+      `${number}: ${employeeName(tx.db, companyId, employee)} üzrə ${formatMinor(x.paid)} AZN artıq ödənilib (${x.payers.join(', ')})${x.excess ? `, ondan ${formatMinor(x.excess)} AZN artıq ödənişdir` : ''}. Ödənilmiş əmək haqqı ləğv edilmir. Hesablama səhvdirsə, onu sənədin özündə düzəldin; ödəniş sənədi yalnız ödənişin özü səhv yazılıbsa dəyişdirilir.`,
       undefined,
       'conflict',
     );
   }
 }
+
+/**
+ * P2: a correction that leaves an employee paid more than the document gives is saved only with a
+ * reason and with the very amounts it leads to. The payment is not touched, nothing is withheld.
+ */
+function confirmOverpaid(
+  tx: Tx,
+  companyId: string,
+  before: Map<string, PaidPart>,
+  lines: readonly Line[],
+  confirmed: CommandOf<'payroll.save'>['overpaid'],
+) {
+  const net = new Map(lines.map((l) => [l.employeeId, l.amounts.net - l.deducted]));
+  const grown = [...before]
+    .map(([employeeId, x]) => ({
+      employeeId,
+      name: employeeName(tx.db, companyId, employeeId),
+      paid: x.paid,
+      net: net.get(employeeId) ?? 0n,
+      excess: x.paid - (net.get(employeeId) ?? 0n),
+      was: x.excess,
+    }))
+    .filter((x) => x.excess > x.was);
+  if (!grown.length) return undefined;
+  const given = new Map(confirmed?.lines.map((l) => [l.employeeId, parseMoney(l.amount)]));
+  const what = grown
+    .map(
+      (x) =>
+        `${x.name} — ödənilib ${formatMinor(x.paid)}, sənəd üzrə ödəniləcək ${formatMinor(x.net)}, artıq ödəniş ${formatMinor(x.excess)} AZN`,
+    )
+    .join('; ');
+  if (grown.some((x) => given.get(x.employeeId) !== x.excess))
+    throw new DomainError(
+      `Düzəliş artıq ödəniş yaradır: ${what}. Səbəbi yazıb nəticəni təsdiqləyin.`,
+      'overpaid',
+      'conflict',
+    );
+  const reason = parseText(confirmed!.reason, 'Düzəlişin səbəbi', 240);
+  return {
+    reason,
+    lines: grown.map((x) => ({
+      employee: x.name,
+      paid: formatMinor(x.paid),
+      net: formatMinor(x.net),
+      excess: formatMinor(x.excess),
+    })),
+    text: `${reason} · ${what}`,
+  };
+}
+
+const employeeName = (db: Db, companyId: string, id: string) =>
+  str(db.get('SELECT name FROM employees WHERE company_id=? AND id=?', companyId, id)?.name ?? id);
 
 export function cancelPayroll(tx: Tx, cmd: CommandOf<'payroll.cancel'>): CommandResult {
   tx.company(cmd.companyId);
@@ -707,7 +717,7 @@ export function cancelPayroll(tx: Tx, cmd: CommandOf<'payroll.cancel'>): Command
     throw new DomainError('Sənəd artıq ləğv edilib.', undefined, 'conflict');
   const before = tx.entryPostings(cmd.companyId, PAYROLL, cmd.id, Number(row.version));
   tx.open(cmd.companyId, before.date, 'month');
-  guardPaid(tx, cmd.companyId, cmd.id, str(row.number), before.date, before.postings);
+  guardPaid(tx, cmd.companyId, cmd.id, str(row.number));
   tx.post(
     cmd.companyId,
     tx.chart(cmd.companyId),
@@ -849,7 +859,22 @@ export function payrollDocuments(db: Db, companyId: string): PayrollDocumentView
 export function payrollDocument(db: Db, companyId: string, id: string): PayrollDocumentDetail {
   const r = db.get('SELECT * FROM payroll_documents WHERE company_id=? AND id=?', companyId, id);
   if (!r) throw new DomainError('Sənəd tapılmadı.', 'id', 'not-found');
-  return { ...documentView(db, r), postings: documentEntry(db, companyId, PAYROLL, id).postings };
+  const paid =
+    r.status === 'posted'
+      ? [...paidParts(db, companyId, id)]
+          .filter(([, x]) => x.paid > 0n)
+          .map(([employeeId, x]) => ({
+            employeeId,
+            name: employeeName(db, companyId, employeeId),
+            paid: formatMinor(x.paid),
+            excess: formatMinor(x.excess),
+          }))
+      : [];
+  return {
+    ...documentView(db, r),
+    paid,
+    postings: documentEntry(db, companyId, PAYROLL, id).postings,
+  };
 }
 
 /**
@@ -962,23 +987,39 @@ export function payslip(
         ).map((d) => ({ label: d.memo || `Tutulma (${d.account})`, amount: d.amount })),
       ]
     : [];
-  // Everything else on 533 in the month: the payments (bank, cash, operations).
-  const paid = db
-    .all(
-      `SELECT e.date, e.source_number AS number,
+  // Everything else on 533 in the month: payments and money given back; what was accrued or
+  // withheld by hand is listed with the payroll's own (P2).
+  const others = db.all(
+    `SELECT e.date, e.source_number AS number,
+         CASE WHEN p.dt_account='533' AND p.dt_s1=?2 THEN 'dt' ELSE 'kt' END AS side,
+         CASE WHEN p.dt_account='533' AND p.dt_s1=?2 THEN p.kt_account ELSE p.dt_account END AS counter,
          SUM(CASE WHEN p.dt_account='533' AND p.dt_s1=?2 THEN p.amount ELSE 0 END)
            - SUM(CASE WHEN p.kt_account='533' AND p.kt_s1=?2 THEN p.amount ELSE 0 END) AS a
        FROM postings p JOIN entries e ON e.id=p.entry_id
        WHERE p.company_id=?1 AND e.source_type<>?5 AND p.date BETWEEN ?3 AND ?4
          AND ((p.dt_account='533' AND p.dt_s1=?2) OR (p.kt_account='533' AND p.kt_s1=?2))
-       GROUP BY e.id HAVING a<>0 ORDER BY e.date, e.rowid`,
-      companyId,
-      employeeId,
-      first,
-      last,
-      PAYROLL,
-    )
-    .map((r) => ({ date: str(r.date), number: str(r.number), amount: formatMinor(r.a as bigint) }));
+       GROUP BY e.id, side, counter HAVING a<>0 ORDER BY e.date, e.rowid`,
+    companyId,
+    employeeId,
+    first,
+    last,
+    PAYROLL,
+  );
+  const paid: PayslipView['paid'] = [];
+  for (const r of others) {
+    const kind = kindOf533(r.side as 'dt' | 'kt', str(r.counter));
+    const a = r.a as bigint;
+    const by = `${str(r.number)} (${str(r.counter)})`;
+    if (kind === 'accrual')
+      accrued.push({ label: `Əlavə hesablama ${by}`, amount: formatMinor(-a) });
+    else if (kind === 'withheld') withheld.push({ label: `Tutulma ${by}`, amount: formatMinor(a) });
+    else {
+      const last = paid.at(-1);
+      if (last && last.number === str(r.number) && last.date === str(r.date))
+        last.amount = formatMinor(parseMoney(last.amount) + a);
+      else paid.push({ date: str(r.date), number: str(r.number), amount: formatMinor(a) });
+    }
+  }
   return {
     employeeId,
     name: str(e.name),
@@ -1023,13 +1064,13 @@ export function payrollSettlements(
     if (str(r.ka) === '533') {
       const x = at(str(r.k1));
       if (old) x.opening += a;
-      else if (payroll) x.accrued += a;
+      else if (payroll || kindOf533('kt', str(r.da)) === 'accrual') x.accrued += a;
       else x.paid -= a;
     }
     if (str(r.da) === '533') {
       const x = at(str(r.d1));
       if (old) x.opening -= a;
-      else if (payroll) x.withheld += a;
+      else if (payroll || kindOf533('dt', str(r.ka)) === 'withheld') x.withheld += a;
       else x.paid += a;
     }
   }
