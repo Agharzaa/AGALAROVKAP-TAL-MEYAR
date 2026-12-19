@@ -495,6 +495,17 @@ export interface PayrollDocumentView {
   stale: string[];
 }
 export interface PayrollDocumentDetail extends PayrollDocumentView {
+  /**
+   * Employees paid for this document, those no longer in it included: `excess` is what was paid
+   * beyond the amount it gives now; `withheld` was withheld by hand and is no payment (P2).
+   */
+  paid: {
+    employeeId: string;
+    name: string;
+    paid: string;
+    withheld: string;
+    excess: string;
+  }[];
   postings: PostingView[];
 }
 export interface PayrollFillLine {

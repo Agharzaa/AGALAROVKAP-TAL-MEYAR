@@ -13,6 +13,8 @@ import type {
   CashDocumentSummary,
   Catalog,
   InvoiceSummary,
+  PayrollDocumentDetail,
+  PayrollFillLine,
   StatementView,
   TrialBalance,
 } from '../../src/contracts/queries';
@@ -3357,6 +3359,338 @@ test('stage 9b: the muzdlu iş return opens on the quarter, by months; another q
     h.close();
   }
 });
+
+/** April paid 865.00 and lowered to 527.00: the window asking to confirm 338.00 is open. */
+async function overpaidWindow() {
+  const h = harness();
+  const s = seed(h);
+  const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
+  const group = catalog.items.find((i) => i.role === 'defaultProductGroup')!.id;
+  const worker = h.run({
+    type: 'employee.save',
+    companyId: s.companyId,
+    name: 'Sürücü Məmmədov',
+    hired: '2026-01-12',
+    salary: '1000',
+    expenseAccount: '701',
+    expenseSk: [group, ''],
+    archived: false,
+  } as never).id;
+  const lines = h.ledger.query({ type: 'payrollFill', companyId: s.companyId, month: '2026-04' });
+  const doc = h.run({
+    type: 'payroll.save',
+    companyId: s.companyId,
+    month: '2026-04',
+    lines,
+  } as never);
+  /** A payment of the salary from the cash desk, made outside the payroll window. */
+  const pay = (amount: string, earlier?: { id: string; version: number }) =>
+    h.run({
+      type: 'operation.save',
+      companyId: s.companyId,
+      ...earlier,
+      date: '2026-05-05',
+      memo: 'Ödəniş',
+      lines: [
+        {
+          dtAccount: '533',
+          dtSk: [worker],
+          ktAccount: '221.01',
+          ktSk: [catalog.cashboxes[0]!.id],
+          amount,
+          memo: '',
+        },
+      ],
+    } as never);
+  const payment = pay('865');
+  const net = () =>
+    (
+      h.ledger.query({
+        type: 'payrollDocument',
+        companyId: s.companyId,
+        id: doc.id,
+      }) as PayrollDocumentDetail
+    ).net;
+  const user = userEvent.setup();
+  const open = async () => {
+    render(<App />);
+    await screen.findByRole('navigation', { name: 'Əsas menyu' });
+    await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Əmək haqqının hesablanması' }));
+    await user.dblClick(await within(pane()).findByText('ƏH-000001'));
+    const salary = await within(pane()).findByLabelText('Sətir 1: əmək haqqı');
+    await user.clear(salary);
+    await user.type(salary, '600');
+    await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Artıq ödəniş yaranır' }));
+    dialog.getByText('338,00');
+    return dialog;
+  };
+  return { h, s, pay, payment, net, user, open };
+}
+
+test('P2: lowering a paid salary asks for a reason and shows the overpayment', async () => {
+  const { h, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
+    assert.ok((confirm as HTMLButtonElement).disabled, 'a reason is required');
+    assert.equal(net(), '865.00', 'nothing is saved before the confirmation');
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    await user.click(confirm);
+    await within(pane()).findByText(/Bu sənəd üzrə artıq ödəniş: Sürücü Məmmədov — 338,00 AZN/);
+    assert.equal(net(), '527.00');
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: the payment changed while the window is open — the old amount is refused, the new one asked', async () => {
+  const { h, pay, payment, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    pay('800', payment as never);
+    await user.click(confirm);
+    // 800.00 − 527.00: the new amount is shown, nothing was saved, a new confirmation is needed.
+    await dialog.findByText('273,00');
+    assert.ok(!dialog.queryByText('338,00'));
+    assert.equal(net(), '865.00');
+    assert.ok((confirm as HTMLButtonElement).disabled, 'the new amount is confirmed anew');
+    dialog.getByText(/Ödəniş dəyişib/);
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    await user.click(confirm);
+    await within(pane()).findByText(/Bu sənəd üzrə artıq ödəniş: Sürücü Məmmədov — 273,00 AZN/);
+    assert.equal(net(), '527.00');
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: another window’s payment reaches the open confirmation at once and takes the old one back', async () => {
+  const { h, s, payment, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    const confirm = dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' });
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    // Through the bridge, as another window does: every window is told of the change.
+    const { api } = await import('../../src/renderer/api');
+    await act(async () => {
+      await api.command(
+        {
+          type: 'operation.cancel',
+          companyId: s.companyId,
+          id: payment.id,
+          version: payment.version,
+          reason: 'Sınaq',
+        } as never,
+        'another-window-cancel',
+      );
+    });
+    await waitFor(() => assert.ok(!screen.queryByRole('dialog', { name: 'Artıq ödəniş yaranır' })));
+    await within(pane()).findByText(/Ödəniş dəyişib/);
+    assert.ok(!confirm.isConnected);
+    assert.equal(net(), '865.00');
+  } finally {
+    h.close();
+  }
+});
+
+test('P2: the payment undone while the window is open — the old confirmation saves nothing', async () => {
+  const { h, s, payment, net, user, open } = await overpaidWindow();
+  try {
+    const dialog = await open();
+    await user.type(dialog.getByLabelText('Səbəb'), 'Maaş səhv yazılıb');
+    h.run({
+      type: 'operation.cancel',
+      companyId: s.companyId,
+      id: payment.id,
+      version: payment.version,
+      reason: 'Sınaq',
+    } as never);
+    await user.click(dialog.getByRole('button', { name: 'Təsdiqlə və uçota al' }));
+    await waitFor(() => assert.ok(!screen.queryByRole('dialog', { name: 'Artıq ödəniş yaranır' })));
+    assert.equal(net(), '865.00');
+    await within(pane()).findByText(/Ödəniş dəyişib/);
+    await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+    await within(pane()).findByText(/Düzəliş uçota alındı/);
+    assert.equal(net(), '527.00');
+  } finally {
+    h.close();
+  }
+});
+
+for (const told of [true, false])
+  test(`P8: a payroll corrected elsewhere is not overwritten from the open window (${told ? 'told' : 'not told'} of the change)`, async () => {
+    const h = harness();
+    const s = seed(h);
+    const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
+    const group = catalog.items.find((i) => i.role === 'defaultProductGroup')!.id;
+    for (const name of ['Birinci İşçi', 'İkinci İşçi'])
+      h.run({
+        type: 'employee.save',
+        companyId: s.companyId,
+        name,
+        hired: '2026-01-12',
+        salary: '1000',
+        expenseAccount: '701',
+        expenseSk: [group, ''],
+        archived: false,
+      } as never);
+    const lines = h.ledger.query({
+      type: 'payrollFill',
+      companyId: s.companyId,
+      month: '2026-04',
+    }) as PayrollFillLine[];
+    const doc = h.run({
+      type: 'payroll.save',
+      companyId: s.companyId,
+      month: '2026-04',
+      lines,
+    } as never);
+    const saved = () => {
+      const d = h.ledger.query({
+        type: 'payrollDocument',
+        companyId: s.companyId,
+        id: doc.id,
+      }) as PayrollDocumentDetail;
+      return [d.version, ...d.lines.map((l) => l.salary)];
+    };
+    const salary = (line: number) =>
+      within(pane()).getByLabelText(`Sətir ${line}: əmək haqqı`) as HTMLInputElement;
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('navigation', { name: 'Əsas menyu' });
+      await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Əmək haqqının hesablanması' }));
+      await user.dblClick(await within(pane()).findByText('ƏH-000001'));
+      await within(pane()).findByLabelText('Sətir 2: əmək haqqı');
+      await user.clear(salary(2));
+      await user.type(salary(2), '1300');
+      // The first window's correction: 1 200.00 for the first employee.
+      const first = {
+        type: 'payroll.save',
+        companyId: s.companyId,
+        month: '2026-04',
+        id: doc.id,
+        version: 1,
+        lines: lines.map((l, i) => (i === 0 ? { ...l, salary: '1200' } : l)),
+      } as never;
+      if (told) {
+        const { api } = await import('../../src/renderer/api');
+        await act(async () => {
+          await api.command(first, 'first-window');
+        });
+        await within(pane()).findByRole('button', { name: 'Yenidən yüklə' });
+      } else h.run(first);
+      // Saving what was typed over the older document is refused, however often it is tried.
+      for (let i = 0; i < 2; i += 1) {
+        await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+        await within(pane()).findByText(/başqa pəncərədə və ya başqa istifadəçi/);
+        await within(pane()).findByRole('button', { name: 'Yenidən yüklə' });
+        assert.deepEqual(saved(), [2, '1200.00', '1000.00']);
+        assert.deepEqual([salary(1).value, salary(2).value], ['1000.00', '1300'], 'kept as typed');
+      }
+      await user.click(within(pane()).getByRole('button', { name: 'Yenidən yüklə' }));
+      await waitFor(() =>
+        assert.deepEqual([salary(1).value, salary(2).value], ['1200.00', '1000.00']),
+      );
+      assert.ok(!within(pane()).queryByRole('button', { name: 'Yenidən yüklə' }));
+      assert.ok(!within(pane()).queryByText(/başqa pəncərədə/));
+      await user.clear(salary(2));
+      await user.type(salary(2), '1300');
+      await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+      await within(pane()).findByText(/Düzəliş uçota alındı/);
+      assert.deepEqual(saved(), [3, '1200.00', '1300.00']);
+      assert.ok(!within(pane()).queryByRole('button', { name: 'Yenidən yüklə' }));
+      // Nothing typed: the window simply follows the document.
+      if (told) {
+        const { api } = await import('../../src/renderer/api');
+        await act(async () => {
+          await api.command({ ...(first as object), version: 3 } as never, 'first-window-again');
+        });
+        await waitFor(() => assert.equal(salary(2).value, '1000.00'));
+        assert.ok(!within(pane()).queryByRole('button', { name: 'Yenidən yüklə' }));
+      }
+    } finally {
+      h.close();
+    }
+  });
+
+for (const told of [true, false])
+  test(`P10: a payroll changed while its cancelling is being confirmed is not cancelled (${told ? 'told' : 'not told'} of the change)`, async () => {
+    const h = harness();
+    const s = seed(h);
+    const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
+    h.run({
+      type: 'employee.save',
+      companyId: s.companyId,
+      name: 'Birinci İşçi',
+      hired: '2026-01-12',
+      salary: '1000',
+      expenseAccount: '701',
+      expenseSk: [catalog.items.find((i) => i.role === 'defaultProductGroup')!.id, ''],
+      archived: false,
+    } as never);
+    const month = { companyId: s.companyId, month: '2026-04' };
+    const lines = h.ledger.query({ type: 'payrollFill', ...month }) as PayrollFillLine[];
+    const doc = h.run({ type: 'payroll.save', ...month, lines } as never);
+    const state = () => {
+      const d = h.ledger.query({
+        type: 'payrollDocument',
+        companyId: s.companyId,
+        id: doc.id,
+      }) as PayrollDocumentDetail;
+      return [d.version, d.status, d.lines[0]!.salary];
+    };
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('navigation', { name: 'Əsas menyu' });
+      await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Əmək haqqının hesablanması' }));
+      await user.dblClick(await within(pane()).findByText('ƏH-000001'));
+      await within(pane()).findByLabelText('Sətir 1: əmək haqqı');
+      const ask = async () => {
+        await user.click(within(pane()).getByRole('button', { name: 'Ləğv et' }));
+        const dialog = within(await screen.findByRole('dialog'));
+        await user.type(dialog.getByLabelText('Səbəb'), 'Sınaq');
+        return dialog;
+      };
+      let dialog = await ask();
+      const corrected = {
+        type: 'payroll.save',
+        ...month,
+        id: doc.id,
+        version: 1,
+        lines: lines.map((l) => ({ ...l, salary: '1200' })),
+      } as never;
+      if (told) {
+        const { api } = await import('../../src/renderer/api');
+        await act(async () => {
+          await api.command(corrected, 'another-window');
+        });
+      } else h.run(corrected);
+      await user.click(dialog.getByRole('button', { name: 'Ləğv et' }));
+      await waitFor(() => assert.match(document.body.textContent ?? '', /başqa pəncərədə/));
+      assert.deepEqual(state(), [2, 'posted', '1200.00'], 'the other correction stands');
+      await user.click(dialog.getByRole('button', { name: 'Geri' }));
+      await user.click(await within(pane()).findByRole('button', { name: 'Yenidən yüklə' }));
+      await waitFor(() =>
+        assert.equal(
+          (within(pane()).getByLabelText('Sətir 1: əmək haqqı') as HTMLInputElement).value,
+          '1200.00',
+        ),
+      );
+      dialog = await ask();
+      await user.click(dialog.getByRole('button', { name: 'Ləğv et' }));
+      await waitFor(() => assert.equal(state()[1], 'cancelled'));
+    } finally {
+      h.close();
+    }
+  });
 
 test('stage 9c: tax depreciation by category; the year’s rates are changed in the parameters', async () => {
   const h = harness();

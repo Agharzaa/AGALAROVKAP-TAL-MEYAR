@@ -11,6 +11,7 @@ import {
   contributionLabel,
   extraPayLabel,
   noExemption,
+  overpaidOf,
   secondJob,
   parseRates,
   payrollFor,
@@ -242,6 +243,32 @@ function compute(
 const shown = ['incomeTax', 'dsmfEmployee', 'unemploymentEmployee', 'medicalEmployee'] as const;
 const employerKeys = ['dsmfEmployer', 'unemploymentEmployer', 'medicalEmployer'] as const;
 
+interface Overpaid {
+  employeeId: string;
+  name: string;
+  paid: string;
+  withheld: string;
+  net: string;
+  excess: string;
+}
+/** Employees the correction leaves paid more than before beyond what the document gives (P2). */
+function overpaidBy(
+  doc: PayrollDocumentDetail,
+  lines: LineForm[],
+  amounts: (LineAmounts | null)[],
+): Overpaid[] {
+  return doc.paid.flatMap((x) => {
+    const i = lines.findIndex((l) => l.employeeId === x.employeeId);
+    const a = amounts[i];
+    if (i >= 0 && !a) return []; // an unreadable line: the ledger names what is wrong with it
+    const net = a ? a.pay : 0n;
+    const excess = overpaidOf({ paid: parseMoney(x.paid), withheld: parseMoney(x.withheld) }, net);
+    return excess > parseMoney(x.excess)
+      ? [{ ...x, net: formatMinor(net), excess: formatMinor(excess) }]
+      : [];
+  });
+}
+
 export function PayrollEditor({ id }: { id?: string }) {
   const win = useWindow();
   const ws = useWorkspace();
@@ -253,11 +280,21 @@ export function PayrollEditor({ id }: { id?: string }) {
   const [form, setForm] = useState<Form | null>(null);
   const baseline = useRef('');
   const resync = useRef(false);
+  /** The version the fields came from: a newer one is never joined with older fields (P8). */
+  const [base, setBase] = useState<number | null>(null);
   const m = useMutation();
   const [message, setMessage] = useState('');
   const [fillError, setFillError] = useState('');
   const [cancel, setCancel] = useState(false);
   const [reason, setReason] = useState('');
+  /** A correction below what was paid (P2): the overpayments it leaves, waiting for a reason. */
+  const [over, setOver] = useState<{
+    rows: Overpaid[];
+    close: boolean;
+    version: number;
+    changed?: boolean;
+  } | null>(null);
+  const [overReason, setOverReason] = useState('');
   const doc = detail.data;
   const snapshot = (f: Form) => JSON.stringify({ ...f, lines: f.lines.map(toInput) });
 
@@ -283,6 +320,7 @@ export function PayrollEditor({ id }: { id?: string }) {
     if (doc) {
       const initial = fromDetail(doc);
       baseline.current = snapshot(initial);
+      setBase(doc.version);
       setForm(initial);
       return;
     }
@@ -298,12 +336,26 @@ export function PayrollEditor({ id }: { id?: string }) {
     void fill(initial.month, initial);
   }, [doc, form, id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!doc || !resync.current) return;
+    if (!doc) return;
+    // Corrected elsewhere: the window follows the document only while nothing is typed in it and it is not being cancelled.
+    const untouched =
+      !!form && !cancel && doc.version !== base && snapshot(form) === baseline.current;
+    if (!resync.current && !untouched) return;
     resync.current = false;
     const next = fromDetail(doc);
     baseline.current = snapshot(next);
+    setBase(doc.version);
     setForm(next);
   }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Paid in another window meanwhile: take the new amounts, so that they can be confirmed.
+  useEffect(() => {
+    if (m.error?.field === 'overpaid') detail.reload();
+    // Corrected elsewhere without word of it: the new version is fetched, the fields stay.
+    if (m.error?.code === 'stale') {
+      setOver(null);
+      detail.reload();
+    }
+  }, [m.error]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = !!form && snapshot(form) !== baseline.current;
   useEffect(() => ws.setDirty(win.id, dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -323,9 +375,49 @@ export function PayrollEditor({ id }: { id?: string }) {
   }, [form?.month, sets.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locked = doc?.status === 'cancelled';
-  async function save(close = false) {
+  const outdated = !!doc && base !== null && doc.version !== base && !m.busy;
+  const overpaidNow = (d: PayrollDocumentDetail, f: Form) =>
+    overpaidBy(
+      d,
+      f.lines,
+      f.lines.map((l) =>
+        compute(
+          l,
+          rates?.rates ?? null,
+          exemptionFor(
+            catalog?.employees.find((e) => e.id === l.employeeId),
+            f.month,
+          ),
+        ),
+      ),
+    );
+  // The payment changed while the confirmation was open: the new amounts are shown and confirmed
+  // anew. A new version of the document is the correction itself, just saved.
+  useEffect(() => {
+    if (!over || !doc || !form || doc.version !== over.version) return;
+    const rows = overpaidNow(doc, form);
+    if (JSON.stringify(rows) === JSON.stringify(over.rows)) return;
+    m.clear();
+    setOverReason('');
+    if (rows.length) setOver({ ...over, rows, changed: true });
+    else {
+      setOver(null);
+      setFillError('Ödəniş dəyişib: artıq ödəniş qalmayıb. Düzəlişi yenidən uçota alın.');
+    }
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function save(close = false, overpaid?: { reason: string; rows: Overpaid[] }) {
     if (!form || locked || m.busy) return;
     setMessage('');
+    // Over an outdated document nothing is worked out: the ledger refuses it by its version.
+    if (doc && !overpaid && !outdated) {
+      const rows = overpaidNow(doc, form);
+      if (rows.length) {
+        m.clear();
+        setOverReason('');
+        setOver({ rows, close, version: doc.version });
+        return;
+      }
+    }
     const r = await m.run({
       type: 'payroll.save',
       companyId: win.companyId,
@@ -333,9 +425,19 @@ export function PayrollEditor({ id }: { id?: string }) {
       number: form.number,
       memo: form.memo,
       lines: form.lines.map(toInput),
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: base ?? doc.version } : {}),
+      ...(overpaid
+        ? {
+            overpaid: {
+              reason: overpaid.reason,
+              lines: overpaid.rows.map((x) => ({ employeeId: x.employeeId, amount: x.excess })),
+            },
+          }
+        : {}),
     });
     if (!r) return;
+    setOver(null);
+    if (r.version !== undefined) setBase(r.version);
     if (close) {
       ws.discard(win.id);
       return;
@@ -456,7 +558,7 @@ export function PayrollEditor({ id }: { id?: string }) {
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? `Versiya ${base ?? doc.version}` : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -514,6 +616,35 @@ export function PayrollEditor({ id }: { id?: string }) {
               Uçotdan sonra dəyişən məzuniyyət, xəstəlik vərəqəsi, tabel, təqvim və ya işə qəbul /
               çıxma tarixi: {doc.stale.join(', ')}. "İşçilərə görə doldur" və düzəlişi uçota alın —
               o vaxtadək ay bağlanmır.
+            </Notice>
+          )}
+          {outdated && (
+            <Notice kind="warning">
+              Bu sənəd başqa yerdə dəyişdirilib (versiya {doc.version}). Yazdıqlarınız ekranda
+              qalır, amma köhnə versiya üzərindən uçota alınmır. Yenidən yükləsəniz, sənədin son
+              halı açılır və yazdıqlarınız silinir.{' '}
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  m.clear();
+                  setMessage('');
+                  resync.current = true;
+                  detail.reload();
+                }}
+              >
+                Yenidən yüklə
+              </button>
+            </Notice>
+          )}
+          {doc?.paid.some((x) => x.excess !== '0.00') && (
+            <Notice kind="warning">
+              Bu sənəd üzrə artıq ödəniş:{' '}
+              {doc.paid
+                .filter((x) => x.excess !== '0.00')
+                .map((x) => `${x.name} — ${money(x.excess)} AZN (ödənilib ${money(x.paid)})`)
+                .join('; ')}
+              . Avtomatik tutulmur: pul qaytarılanda bağlanır.
             </Notice>
           )}
           {sets.data && !rates && (
@@ -806,6 +937,68 @@ export function PayrollEditor({ id }: { id?: string }) {
         </PostingRule>
         {doc && doc.postings.length > 0 && <Postings postings={doc.postings} />}
       </form>
+      {over && (
+        <Confirm
+          title="Artıq ödəniş yaranır"
+          confirmLabel="Təsdiqlə və uçota al"
+          busy={m.busy}
+          disabled={!overReason.trim()}
+          onCancel={() => setOver(null)}
+          onConfirm={() => save(over.close, { reason: overReason, rows: over.rows })}
+        >
+          {over.changed && (
+            <Notice kind="warning">
+              Ödəniş dəyişib: yeni məbləğə baxın, səbəbi yazıb yenidən təsdiqləyin.
+            </Notice>
+          )}
+          <p>Bu düzəlişdən sonra işçiyə sənəddəkindən çox ödənilmiş olur:</p>
+          <table className="grid" aria-label="Artıq ödəniş">
+            <thead>
+              <tr>
+                <th scope="col">İşçi</th>
+                <th scope="col" className="num">
+                  Ödənilib
+                </th>
+                <th scope="col" className="num" title="Əməliyyatla: Dt 533 / Kt 521, 522, 538">
+                  Əl ilə tutulub
+                </th>
+                <th scope="col" className="num">
+                  Sənəd üzrə
+                </th>
+                <th scope="col" className="num">
+                  Artıq ödəniş
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {over.rows.map((x) => (
+                <tr key={x.employeeId}>
+                  <td>{x.name}</td>
+                  <td className="num">{money(x.paid)}</td>
+                  <td className="num">{money(x.withheld)}</td>
+                  <td className="num">{money(x.net)}</td>
+                  <td className="num">
+                    <strong>{money(x.excess)}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            Ödəniş sənədi dəyişmir, əvvəlki yazılış storno olunur. Artıq ödəniş avtomatik tutulmur
+            və qaytarılanadək bu sənəddə görünür.
+          </p>
+          <Field label="Səbəb">
+            <input
+              required
+              maxLength={240}
+              value={overReason}
+              onChange={(e) => setOverReason(e.target.value)}
+            />
+          </Field>
+          {m.error && <Notice>{m.error.message}</Notice>}
+        </Confirm>
+      )}
       {cancel && doc && (
         <Confirm
           title={`Sənədi ləğv et · ${doc.number}`}
@@ -818,10 +1011,11 @@ export function PayrollEditor({ id }: { id?: string }) {
               type: 'payroll.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: base ?? doc.version,
               reason,
             });
             if (r) {
+              if (r.version !== undefined) setBase(r.version);
               setCancel(false);
               setMessage('Sənəd ləğv edildi: yazılışları storno edildi.');
               resync.current = true;

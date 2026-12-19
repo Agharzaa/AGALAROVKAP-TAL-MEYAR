@@ -591,3 +591,16 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 ## 2026-12-19 — Əmək haqqı auditi: 200 ₼ güzəşt yalnız əsas iş yerində
 
 - 2026-nın "gəlir ≤ 2 500 → 200 ₼ azad" güzəşti yalnız əsas iş yerində verilir (Vergi Xidmətinin 2026 bukleti). Əlavə iş yerində ("əsas iş yeri" bayrağı yoxdur) nə bu güzəşt, nə şəxsi güzəşt (VM 102) tətbiq olunur. Əvvəl 200 ₼ əlavə iş yerində də çıxılırdı.
+
+## 2026-12-19 — Ödənilmiş əmək haqqı sənədi ləğv edilmir (P2)
+
+**İstifadəçinin qərarı (19.12.2026):**
+
+1. Maaş ödənilibsə, əmək haqqı sənədinin ləğvi qaimədə olduğu kimi bloklanır.
+2. Bank / kassa ödənişi, həqiqi pul qaytarılması, tutulma və əlavə hesablama ayrılır: tutulma ödəniş, əlavə hesablama qaytarılan pul sayılmır.
+3. Ödənilmiş işçinin silinməsi və məbləğin azaldılması açıq dövrdə səbəb və nəticənin açıq təsdiqi ilə mümkündür. Əvvəlki yazılışların izi və faktiki ödəniş qorunur, artıq ödəniş ayrıca göstərilir. Avtomatik tutulma yoxdur.
+4. Silinmiş işçi də ləğv yoxlamasında nəzərə alınır: bu sənədə aid ödəniş nəzərdən qaçmır, başqa sənədin ödənişi əsassız qadağa yaratmır.
+
+**Tətbiq üsulu (proqramçının seçimi, istifadəçinin qərarı deyil):** 533-də ödəniş konkret sənədə bağlanmır, ona görə ödəniş və əl ilə tutulma tarix sırası ilə əvvəlki hesablamanı bağlayır, hər qəpik yalnız bir dəfə bölünür; əl ilə tutulma ödəniş sayılmır, amma ödəniləcəyi azaldır; azaldılan və ya silinən işçinin artıq ödənişi pul qaytarılanadək həmin sənəddə qalır (`src/application/payroll-paid.ts`).
+
+Ayın dəyişdirilməsi, açılış debeti və 244 bu qərara daxil deyil: `docs/MUHASIB-SUALLARI.md` §37.
