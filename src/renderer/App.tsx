@@ -105,6 +105,7 @@ import {
   ProductsPage,
 } from './pages/catalogs';
 import { AuditPage, SettingsPage } from './pages/settings';
+import { useProduct } from './product';
 
 export default function App() {
   const [companies, setCompanies] = useState<CompanyView[] | null>(null);
@@ -176,6 +177,7 @@ function CompanyForm({
   const [name, setName] = useState('');
   const [taxId, setTaxId] = useState('');
   const [vatPayer, setVatPayer] = useState(true);
+  const product = useProduct();
   const m = useMutation();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -193,7 +195,7 @@ function CompanyForm({
           <span className="brand-mark" aria-hidden="true">
             M
           </span>
-          <h1>Meyar-a xoş gəlmisiniz</h1>
+          <h1>{product.name}-a xoş gəlmisiniz</h1>
           <p>
             Uçotu aparacağınız şirkəti daxil edin. Hesab planı, subkontolar və əsas siyahılar
             avtomatik yaradılacaq.
@@ -649,6 +651,7 @@ function Shell({
   companies: CompanyView[];
   reloadCompanies: () => Promise<void>;
 }) {
+  const product = useProduct();
   const ws = useWorkspace();
   const [message, setMessage] = useState<{
     kind: 'info' | 'error' | 'success';
@@ -702,8 +705,10 @@ function Shell({
       <header className="titlebar">
         <button
           type="button"
-          className="brand"
-          title="Başlanğıc"
+          className={product.trial ? 'brand trial' : 'brand'}
+          title={
+            product.trial ? `${product.name} ${product.version} — sınaq proqramı` : 'Başlanğıc'
+          }
           onClick={() => {
             setMenu(null);
             ws.focus('home');
@@ -712,7 +717,8 @@ function Shell({
           <span className="brand-mark" aria-hidden="true">
             M
           </span>
-          <span className="brand-name">Meyar</span>
+          <span className="brand-name">{product.name}</span>
+          {product.trial && <small className="brand-version">{product.version}</small>}
         </button>
         <span className="title-fill" />
         <QuickSearch />

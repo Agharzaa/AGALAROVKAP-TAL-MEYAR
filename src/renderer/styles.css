@@ -711,6 +711,22 @@ textarea:focus-visible {
   letter-spacing: 0.01em;
   color: var(--ink);
 }
+/* The trial build must not be taken for the real program: its own mark, name and version. */
+.brand.trial .brand-mark {
+  background: var(--wait);
+}
+.brand.trial .brand-name {
+  display: inline;
+  white-space: nowrap;
+}
+.brand-version {
+  padding: 1px 6px;
+  border: 1px solid var(--wait);
+  border-radius: var(--radius);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--ink);
+}
 .title-fill {
   flex: 1;
   min-width: 8px;

@@ -64,7 +64,7 @@ function startup(smoke: boolean, dataDir?: string, name = 'Meyar') {
         export async function createMainWindow() {
           const s = globalThis.smokeState;
           s.windows++;
-          return { webContents: {
+          return { getTitle: () => 'Meyar', webContents: {
             executeJavaScript: async (code) => {
               s.commands.push(code);
               return { ok: true, value: { id: 'synthetic-company' } };

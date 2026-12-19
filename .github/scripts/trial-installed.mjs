@@ -11,6 +11,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -108,7 +109,11 @@ fs.writeFileSync(decoy, 'decoy: the trial build must not open this file');
 const before = { program: contents(realDir), data: contents(realData) };
 
 // ── 1. Installation address ──
-const version = `${JSON.parse(fs.readFileSync('package.json', 'utf8')).version}-sinaq.1`;
+const require = createRequire(path.resolve('package.json'));
+const ordinary = require('./package.json').version;
+const version = require('./electron-builder.sinaq.cjs').extraMetadata.version;
+assert.match(version, /^\d+\.\d+\.\d+-sinaq\.\d+$/);
+assert.match(ordinary, /^\d+\.\d+\.\d+$/, 'the ordinary Meyar keeps a plain version');
 const setup = path.resolve('release', 'sinaq', `Meyar-Sinaq-Setup-${version}.exe`);
 const installed = spawnSync(setup, ['/S'], { env: clean() });
 assert.equal(installed.status, 0, `the installer ended with ${installed.status}`);
@@ -123,9 +128,10 @@ const entries = [].concat(
 const own = entries.filter((e) => e.UninstallString.includes(`${trialDir}\\`));
 assert.equal(own.length, 1, `one uninstall entry of its own: ${JSON.stringify(entries)}`);
 assert.equal(own[0].DisplayVersion, version);
+assert.ok(own[0].DisplayName.startsWith(NAME), `listed as ${own[0].DisplayName}`);
 assert.ok(
-  entries.some((e) => e.UninstallString.includes(`${realDir}\\`)),
-  'the ordinary Meyar keeps its own entry',
+  entries.some((e) => e.UninstallString.includes(`${realDir}\\`) && e.DisplayVersion === ordinary),
+  'the ordinary Meyar keeps its own entry and version',
 );
 assert.deepEqual(contents(realDir), before.program, 'the ordinary Meyar’s files are untouched');
 assert.ok(!fs.existsSync(path.join(trialDir, 'resources', 'app-update.yml')), 'no update feed');
@@ -136,7 +142,8 @@ const database = path.join(trialData, 'data', 'meyar-v3.sqlite');
 await running(trialExe, clean(), async (app) => {
   await until(`the database at ${database}`, 60, () => fs.existsSync(database));
   await sleep(3_000);
-  console.log('Window title:', powershell(`(Get-Process -Id ${app.pid}).MainWindowTitle`));
+  const title = powershell(`(Get-Process -Id ${app.pid}).MainWindowTitle`);
+  assert.equal(title, `${NAME} ${version}`, 'the window and the taskbar name the trial build');
 });
 const db = new DatabaseSync(database, { readOnly: true });
 const tables = db.prepare(`SELECT count(*) AS n FROM sqlite_master WHERE type = 'table'`).get().n;
@@ -161,16 +168,27 @@ assert.ok(
 note(`Yeniləmə bağlıdır: sınaq qurğusu 0 sorğu, adi Meyar (nəzarət) ${control.length} sorğu.`);
 
 // ── 4. The installed trial works: company, cash order, trial balance, integrity ──
-const out = path.resolve('screenshots', 'meyar-sinaq.json');
-fs.mkdirSync(path.dirname(out), { recursive: true });
-const smoke = spawnSync(trialExe, [], {
-  env: clean({ MEYAR_DATA_DIR: path.join(RUNNER_TEMP, 'sinaq-smoke'), MEYAR_SMOKE: out }),
-  timeout: 120_000,
-});
-assert.equal(smoke.status, 0, `the smoke ended with ${smoke.status}`);
-const result = JSON.parse(fs.readFileSync(out, 'utf8'));
-assert.ok(
-  result.company?.ok && result.trial && result.integrity && !result.error,
-  JSON.stringify(result),
-);
+function smoke(exe, name) {
+  const out = path.resolve('screenshots', `${name}.json`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const run = spawnSync(exe, [], {
+    env: clean({ MEYAR_DATA_DIR: path.join(RUNNER_TEMP, `${name}-smoke`), MEYAR_SMOKE: out }),
+    timeout: 120_000,
+  });
+  assert.equal(run.status, 0, `the smoke of ${name} ended with ${run.status}`);
+  const result = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.ok(
+    result.company?.ok && result.trial && result.integrity && !result.error,
+    JSON.stringify(result),
+  );
+  return result;
+}
+const trial = smoke(trialExe, 'meyar-sinaq');
+// ── 5. Each program names itself; the ordinary one is as it was ──
+assert.equal(trial.title, `${NAME} ${version}`);
+assert.equal(trial.brand, `M ${NAME} ${version}`);
+const real = smoke(realExe, 'meyar-adi');
+assert.equal(real.title, 'Meyar');
+assert.equal(real.brand, 'M Meyar');
+note(`Başlıqlar: "${trial.title}"; adi proqram "${real.title}" ${ordinary}.`);
 note('Quraşdırılmış sınaq proqramı açılır, uçot əməliyyatı və bütövlük yoxlaması keçir.');

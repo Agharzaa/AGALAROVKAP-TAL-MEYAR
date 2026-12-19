@@ -19,7 +19,7 @@ import { fetchAmb } from './amb.js';
 import { dvxCancel, dvxConnected, dvxDiagnose, dvxExport, openDvxPortal } from './dvx-portal.js';
 import { startUpdates } from './updater.js';
 import { fitZoom } from './fit-zoom.js';
-import { isTrial, TRIAL_NAME } from './edition.js';
+import { APP_NAME, isTrial } from './edition.js';
 
 export interface WindowOptions {
   ledger: LedgerClient;
@@ -89,7 +89,7 @@ export async function createMainWindow(options: WindowOptions): Promise<BrowserW
     minWidth: 1024,
     minHeight: 640,
     show: false,
-    title: isTrial ? TRIAL_NAME : 'Meyar',
+    title: isTrial ? `${APP_NAME} ${options.version}` : APP_NAME,
     // The desk colour of the theme, so there is no white flash on start.
     backgroundColor: THEMES[theme].desk,
     autoHideMenuBar: true,
@@ -108,6 +108,8 @@ export async function createMainWindow(options: WindowOptions): Promise<BrowserW
   });
   window.removeMenu();
   const contents = window.webContents;
+  // The page is titled "Meyar"; the trial build keeps its own name on the window and the taskbar.
+  if (isTrial) window.on('page-title-updated', (event) => event.preventDefault());
   contents.setWindowOpenHandler(({ url }) => {
     if (/^https:\/\//.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
@@ -376,7 +378,7 @@ export async function createMainWindow(options: WindowOptions): Promise<BrowserW
     if (details.reason === 'clean-exit') return;
     dirty = false;
     dialog.showErrorBox(
-      'Meyar',
+      APP_NAME,
       'Pəncərə gözlənilmədən bağlandı və yenidən açılır. Saxlanmamış dəyişikliklər itə bilər; uçotdakı məlumat yerindədir.',
     );
     contents.reload();

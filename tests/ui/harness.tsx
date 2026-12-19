@@ -12,6 +12,8 @@ export function harness(
     hold?: (command: { type: string }) => boolean;
     /** The fit to the window width the desktop app applies (src/main/fit-zoom.ts). */
     fit?: number;
+    /** The installed program's version; "…-sinaq.N" is the trial build. */
+    version?: string;
   } = {},
 ) {
   const db = new Db(':memory:');
@@ -106,7 +108,7 @@ export function harness(
       return { ok: true, value: `C:\\Hesabatlar\\${name}` };
     },
     async version() {
-      return 'test';
+      return options.version ?? 'test';
     },
     setDirty(value) {
       dirty = value;
