@@ -3620,6 +3620,80 @@ for (const told of [true, false])
   });
 
 for (const told of [true, false])
+  test(`P11: the old salary is never shown beside the new version’s postings (${told ? 'told' : 'not told'} of the change)`, async () => {
+    const h = harness();
+    const s = seed(h);
+    const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
+    h.run({
+      type: 'employee.save',
+      companyId: s.companyId,
+      name: 'Birinci İşçi',
+      hired: '2026-01-12',
+      salary: '1000',
+      expenseAccount: '701',
+      expenseSk: [catalog.items.find((i) => i.role === 'defaultProductGroup')!.id, ''],
+      archived: false,
+    } as never);
+    const month = { companyId: s.companyId, month: '2026-04' };
+    const lines = h.ledger.query({ type: 'payrollFill', ...month }) as PayrollFillLine[];
+    const doc = h.run({ type: 'payroll.save', ...month, lines } as never);
+    const state = () => {
+      const d = h.ledger.query({
+        type: 'payrollDocument',
+        companyId: s.companyId,
+        id: doc.id,
+      }) as PayrollDocumentDetail;
+      return [d.version, d.memo, d.lines[0]!.salary];
+    };
+    const salary = () =>
+      (within(pane()).getByLabelText('Sətir 1: əmək haqqı') as HTMLInputElement).value;
+    const postings = () => within(pane()).queryByRole('columnheader', { name: 'Debet' });
+    const text = () => pane().textContent!.replace(/\s/g, '');
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('navigation', { name: 'Əsas menyu' });
+      await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Əmək haqqının hesablanması' }));
+      await user.dblClick(await within(pane()).findByText('ƏH-000001'));
+      await within(pane()).findByLabelText('Sətir 1: əmək haqqı');
+      assert.ok(postings(), 'the postings of the version on screen are shown');
+      await user.type(within(pane()).getByLabelText('Məzmun'), 'köhnə pəncərə');
+      const corrected = {
+        type: 'payroll.save',
+        ...month,
+        id: doc.id,
+        version: 1,
+        lines: lines.map((l) => ({ ...l, salary: '1200' })),
+      } as never;
+      if (told) {
+        const { api } = await import('../../src/renderer/api');
+        await act(async () => {
+          await api.command(corrected, 'another-window');
+        });
+      } else h.run(corrected);
+      for (let i = 0; i < 2; i += 1) {
+        await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+        await within(pane()).findByText(/başqa pəncərədə və ya başqa istifadəçi/);
+        await within(pane()).findByText(/Ekrandakı dəyərlər uçotda deyil/);
+        assert.deepEqual(state(), [2, '', '1200.00'], 'the correction stands');
+        assert.equal(salary(), '1000.00', 'the typed form stays');
+        assert.ok(!postings(), 'no postings of another version beside it');
+        assert.ok(!text().includes('1200,00'), 'the new amount is not mixed into the old form');
+        assert.ok(within(pane()).getByText(/Versiya 1 · köhnəlib/));
+      }
+      await user.click(within(pane()).getByRole('button', { name: 'Yenidən yüklə' }));
+      await waitFor(() => assert.equal(salary(), '1200.00'));
+      assert.ok(postings(), 'form and postings are of one version again');
+      assert.ok(text().includes('1200,00') && !text().includes('1000,00'));
+      assert.ok(within(pane()).getByText('Versiya 2'));
+      assert.ok(!within(pane()).queryByText(/uçotda deyil/));
+    } finally {
+      h.close();
+    }
+  });
+
+for (const told of [true, false])
   test(`P10: a payroll changed while its cancelling is being confirmed is not cancelled (${told ? 'told' : 'not told'} of the change)`, async () => {
     const h = harness();
     const s = seed(h);

@@ -67,7 +67,10 @@ export function Notice({
   );
 }
 
-/** The open document was changed elsewhere: what is typed stays until the user loads it anew. */
+/**
+ * The open document was changed elsewhere: what is typed stays until the user loads it anew. It is
+ * not in the books, so nothing worked out from the newer version may stand beside it.
+ */
 export function OutdatedNotice({
   version,
   onReload,
@@ -77,9 +80,9 @@ export function OutdatedNotice({
 }) {
   return (
     <Notice kind="warning">
-      Bu sənəd başqa yerdə dəyişdirilib (versiya {version}). Yazdıqlarınız ekranda qalır, amma köhnə
-      versiya üzərindən saxlanmır. Yenidən yükləsəniz, sənədin son halı açılır və yazdıqlarınız
-      silinir.{' '}
+      Bu sənəd başqa yerdə dəyişdirilib (versiya {version}). Ekrandakı dəyərlər uçotda deyil və
+      köhnə versiya üzərindən saxlanmır. Davam etmək üçün yenidən yükləyin: sənədin son halı açılır,
+      yazdıqlarınız silinir.{' '}
       <button type="button" className="button secondary" onClick={onReload}>
         Yenidən yüklə
       </button>

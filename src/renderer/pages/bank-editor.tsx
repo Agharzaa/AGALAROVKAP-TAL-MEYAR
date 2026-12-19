@@ -16,7 +16,7 @@ import { formFromDraft, RuleDialog } from './rules';
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { day, money, stamp, toField } from '../format';
-import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion, versionHint } from '../hooks';
 import { viewTitle } from '../pages';
 import {
   blankLine as blank,
@@ -299,7 +299,7 @@ export function BankEditor({
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint(edited) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -616,7 +616,7 @@ export function BankEditor({
             )}
           </section>
         )}
-        {doc && (
+        {doc && !edited.outdated && (
           <section className="invoice-postings" aria-label="Yazılışlar" id={`postings-${win.id}`}>
             <div className="section-head">
               <h2>Yazılışlar</h2>

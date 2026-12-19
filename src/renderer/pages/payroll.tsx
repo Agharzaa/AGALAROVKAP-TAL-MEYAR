@@ -31,7 +31,7 @@ import { api } from '../api';
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { day, money, monthTitle, today } from '../format';
-import { dialogOpen, useMutation, useQuery } from '../hooks';
+import { dialogOpen, useMutation, useQuery, versionHint } from '../hooks';
 import { pages, viewTitle } from '../pages';
 import { accountOptions, Picker, SubkontoFields } from '../picker';
 import { workbook } from '../xlsx';
@@ -46,6 +46,7 @@ import {
   Modal,
   MonthInput,
   Notice,
+  OutdatedNotice,
   PostingRule,
   Status,
   type Column,
@@ -558,7 +559,7 @@ export function PayrollEditor({ id }: { id?: string }) {
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${base ?? doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint({ version: base ?? doc.version, outdated }) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -619,23 +620,15 @@ export function PayrollEditor({ id }: { id?: string }) {
             </Notice>
           )}
           {outdated && (
-            <Notice kind="warning">
-              Bu sənəd başqa yerdə dəyişdirilib (versiya {doc.version}). Yazdıqlarınız ekranda
-              qalır, amma köhnə versiya üzərindən uçota alınmır. Yenidən yükləsəniz, sənədin son
-              halı açılır və yazdıqlarınız silinir.{' '}
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => {
-                  m.clear();
-                  setMessage('');
-                  resync.current = true;
-                  detail.reload();
-                }}
-              >
-                Yenidən yüklə
-              </button>
-            </Notice>
+            <OutdatedNotice
+              version={doc.version}
+              onReload={() => {
+                m.clear();
+                setMessage('');
+                resync.current = true;
+                detail.reload();
+              }}
+            />
           )}
           {doc?.paid.some((x) => x.excess !== '0.00') && (
             <Notice kind="warning">
@@ -935,7 +928,7 @@ export function PayrollEditor({ id }: { id?: string }) {
           vergisi); güzəşt işçinin kartındadır. Tutulma: Dt 533 / Kt seçilən hesab. Ödəniş — bank və
           ya kassa sənədi ilə (Dt 533).
         </PostingRule>
-        {doc && doc.postings.length > 0 && <Postings postings={doc.postings} />}
+        {doc && !outdated && doc.postings.length > 0 && <Postings postings={doc.postings} />}
       </form>
       {over && (
         <Confirm

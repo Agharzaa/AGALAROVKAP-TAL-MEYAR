@@ -107,6 +107,10 @@ export interface EditedVersion {
   /** Whether the document moved on from the fields. */
   behind: (current: number) => boolean;
 }
+/** "Versiya 1", or that the fields on screen are of an older version than the books. */
+export const versionHint = (edited: Pick<EditedVersion, 'version' | 'outdated'>) =>
+  `Versiya ${edited.version}${edited.outdated ? ' · köhnəlib' : ''}`;
+
 export function useEditedVersion(
   current: number | undefined,
   m: Mutation,

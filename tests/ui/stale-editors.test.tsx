@@ -409,6 +409,10 @@ function open(c: Case) {
       const [version, status, value] = state();
       assert.deepEqual([version, status, value], [2, 'posted', c.kept], 'corrected elsewhere');
     },
+    /** What the ledger worked out from the saved document: its postings, an absence's amount. */
+    savedPart: () =>
+      pane().queryByRole('columnheader', { name: 'Debet' }) ??
+      pane().queryByRole('region', { name: 'Hesablama' }),
     reloadButton: () => pane().queryByRole('button', { name: 'Yenidən yüklə' }),
   };
 }
@@ -422,6 +426,7 @@ for (const c of cases)
       const w = open(c);
       try {
         await w.show();
+        const shown = !!w.savedPart();
         await w.type();
         const old = w.state()[3];
         await w.elsewhere(told);
@@ -432,11 +437,14 @@ for (const c of cases)
           await waitFor(() => assert.ok(w.reloadButton()));
           assert.deepEqual(w.state(), [2, 'posted', c.kept, old], 'the first correction stands');
           assert.equal(w.field().value, c.typed, 'what was typed stays');
+          await w.pane().findByText(/Ekrandakı dəyərlər uçotda deyil/);
+          assert.ok(!w.savedPart(), 'nothing worked out from the new version beside the old form');
         }
         assert.ok(/yazdıqlarınız\s+silinir/.test(globalThis.document.body.textContent ?? ''));
         await w.user.click(w.reloadButton()!);
         await waitFor(() => assert.notEqual(w.field().value, c.typed));
         assert.ok(!w.reloadButton() && !w.pane().queryByText(STALE));
+        assert.equal(!!w.savedPart(), shown, 'shown again with the fields of its version');
         // Loaded anew, the correction is made over the first one.
         await w.type();
         await w.save();

@@ -15,7 +15,7 @@ import { useCatalog } from '../catalog';
 import { rateHint, useAutoRate } from '../rates';
 import { ModuleFrame } from '../frame';
 import { day, money, stamp, toField } from '../format';
-import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion, versionHint } from '../hooks';
 import { viewTitle } from '../pages';
 import { accountOptions, Picker, subkontoOptions, type Option } from '../picker';
 import { Confirm, DateInput, Field, Notice, PostingRule, OutdatedNotice } from '../ui';
@@ -415,7 +415,7 @@ export function InvoiceEditor({
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint(edited) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -842,7 +842,7 @@ export function InvoiceEditor({
             : 'Dt 721/201/205/113 / Kt 531 (ƏDV-siz), Dt 241 / Kt 531 (ƏDV). Müqavilədə verilmiş avans varsa, avtomatik əvəzləşir (Dt 531 / Kt 243).'}{' '}
           Düzəliş köhnə yazılışı qırmızı storno edir; jurnal heç vaxt silinmir.
         </PostingRule>
-        {doc && (
+        {doc && (!edited.outdated || form.manual) && (
           <section className="invoice-postings" aria-label="Yazılışlar" id={`postings-${win.id}`}>
             <div className="section-head">
               <h2>Yazılışlar</h2>
@@ -850,7 +850,7 @@ export function InvoiceEditor({
                 <input
                   type="checkbox"
                   checked={form.manual}
-                  disabled={locked || m.busy}
+                  disabled={locked || m.busy || edited.outdated}
                   onChange={(e) =>
                     set(
                       e.target.checked

@@ -11,7 +11,7 @@ import {
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { stamp } from '../format';
-import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion, versionHint } from '../hooks';
 import { viewTitle } from '../pages';
 import { Confirm, DateInput, Field, Notice, PostingRule, OutdatedNotice } from '../ui';
 import { useWindow, useWorkspace } from '../workspace';
@@ -155,7 +155,7 @@ export function OperationEditor({ id }: { id?: string }) {
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint(edited) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>

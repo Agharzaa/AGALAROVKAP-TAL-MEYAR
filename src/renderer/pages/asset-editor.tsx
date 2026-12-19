@@ -12,7 +12,7 @@ import type { AssetDocumentDetail, Catalog } from '../../contracts/queries';
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { addAmounts, day, money, today } from '../format';
-import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion, versionHint } from '../hooks';
 import { viewTitle } from '../pages';
 import { accountOptions, Picker, SubkontoFields } from '../picker';
 import { Postings } from '../postings';
@@ -270,7 +270,7 @@ export function AssetEditor({ kind, id }: { kind: Kind; id?: string }) {
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint(edited) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -385,7 +385,7 @@ export function AssetEditor({ kind, id }: { kind: Kind; id?: string }) {
               </Field>
               {kind === 'disposal' ? (
                 <p className="muted" role="status" aria-label={`Sətir ${i + 1}: silinmə`}>
-                  {doc?.lines[i]
+                  {doc?.lines[i] && !edited.outdated
                     ? `İlkin dəyər ${money(doc.lines[i]!.cost)} ₼ · yığılmış amortizasiya ${money(doc.lines[i]!.accumulated)} ₼ · 731-ə ${money(addAmounts([doc.lines[i]!.cost, `-${doc.lines[i]!.accumulated}`]))} ₼`
                     : 'Dəyər və yığılmış amortizasiya 111 / 112-dən özü gəlir.'}
                 </p>
@@ -538,8 +538,8 @@ export function AssetEditor({ kind, id }: { kind: Kind; id?: string }) {
               ? 'Başlanğıc qalıq: Dt 111 / Kt qarşı hesab — ilkin dəyər; Dt qarşı hesab / Kt 112 — yığılmış amortizasiya. Qalan dəyər qalan aylara bölünür.'
               : 'Silinmə: Dt 112 / Kt 111 — yığılmış amortizasiya; Dt 731 (Əsas vəsaitlərin silinməsi) / Kt 111 — qalıq dəyər. Əvvəlki ayların amortizasiyası yazılmalıdır (ay bağlanışı). Satış isə satış qaiməsi ilə aparılır.'}
         </PostingRule>
-        {doc && doc.postings.length > 0 && <Postings postings={doc.postings} />}
-        {doc && (
+        {doc && !edited.outdated && doc.postings.length > 0 && <Postings postings={doc.postings} />}
+        {doc && !edited.outdated && (
           <p className="muted">
             {day(doc.date)} · cəmi {money(doc.total)} ₼
           </p>

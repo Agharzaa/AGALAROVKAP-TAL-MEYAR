@@ -10,7 +10,7 @@ import type { AbsenceView, CalendarView, VacationBalanceRow } from '../../contra
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { day, money, today } from '../format';
-import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion, versionHint } from '../hooks';
 import { pages, viewTitle } from '../pages';
 import { Picker } from '../picker';
 import {
@@ -300,7 +300,7 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint(edited) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -489,7 +489,7 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
             />
           </Field>
         </fieldset>
-        {doc && (
+        {doc && !edited.outdated && (
           <section className="panel" aria-label="Hesablama">
             <p role="status" aria-label="Hesablama">
               {doc.basis}
