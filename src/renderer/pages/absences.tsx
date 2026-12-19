@@ -10,7 +10,7 @@ import type { AbsenceView, CalendarView, VacationBalanceRow } from '../../contra
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { day, money, today } from '../format';
-import { dialogOpen, useMutation, useQuery } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
 import { pages, viewTitle } from '../pages';
 import { Picker } from '../picker';
 import {
@@ -24,6 +24,7 @@ import {
   PostingRule,
   Status,
   type Column,
+  OutdatedNotice,
 } from '../ui';
 import { useWindow, useWorkspace } from '../workspace';
 
@@ -157,9 +158,19 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
   );
   const doc = detail.data;
   const [form, setForm] = useState<Form | null>(null);
+  const baseline = useRef('');
+  const resync = useRef(false);
   const m = useMutation();
   const [message, setMessage] = useState('');
   const [warning, setWarning] = useState('');
+  const edited = useEditedVersion(doc?.version, m, detail.reload);
+  const reload = () => {
+    m.clear();
+    setMessage('');
+    setWarning('');
+    resync.current = true;
+    detail.reload();
+  };
   const [cancel, setCancel] = useState(false);
   const [reason, setReason] = useState('');
   // The calendar of the start's year (the end of a vacation of N days) and the vacation balance.
@@ -176,13 +187,26 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
     if (form) return;
     if (id && !doc) return;
     setForm(doc ? fromView(doc) : blank());
-  }, [doc, form, id]);
+    if (doc) edited.opened(doc.version);
+  }, [doc, form, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!doc || !form) return;
+    // Changed elsewhere: the window follows the document only while nothing is typed in it and it is
+    // not being cancelled.
+    const untouched =
+      !cancel && edited.behind(doc.version) && JSON.stringify(form) === baseline.current;
+    if (!resync.current && !untouched) return;
+    resync.current = false;
+    const next = fromView(doc);
+    edited.opened(doc.version);
+    baseline.current = JSON.stringify(next);
+    setForm(next);
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (doc) ws.setLabel(win.id, doc.number);
   }, [doc?.number]); // eslint-disable-line react-hooks/exhaustive-deps
   // Unsaved: the form differs from what it opened with (or was last saved as).
   const snapshot = form ? JSON.stringify(form) : '';
-  const baseline = useRef('');
   useEffect(() => {
     if (!snapshot) baseline.current = '';
     else if (!baseline.current) baseline.current = snapshot;
@@ -234,7 +258,7 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
       employerAll: form.employerAll,
       manual: form.manual,
       memo: form.memo,
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: edited.version } : {}),
     });
     if (!r) return;
     if (close) {
@@ -244,9 +268,15 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
     }
     setMessage(id ? 'Dəyişiklik saxlanıldı.' : `Sənəd ${r.number} saxlanıldı.`);
     setWarning(r.warning ?? '');
-    setForm(null);
-    if (!id) ws.retarget(win.id, { type: 'absence', kind, id: r.id });
-    else detail.reload();
+    if (!id) {
+      setForm(null);
+      ws.retarget(win.id, { type: 'absence', kind, id: r.id });
+      return;
+    }
+    edited.opened(r.version);
+    baseline.current = snapshot;
+    resync.current = true;
+    detail.reload();
   }
   const employees = catalog.employees
     .filter((e) => !e.archived)
@@ -270,7 +300,7 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? `Versiya ${edited.version}` : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -299,6 +329,7 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
       notices={
         <>
           {m.error && <Notice onClose={m.clear}>{m.error.message}</Notice>}
+          {edited.outdated && <OutdatedNotice version={doc?.version} onReload={reload} />}
           {message && (
             <Notice kind="success" onClose={() => setMessage('')}>
               {message}
@@ -496,14 +527,15 @@ export function AbsenceEditor({ kind, id }: { kind: AbsenceKind; id?: string }) 
               type: 'absence.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: edited.version!,
               reason,
             });
             if (r) {
+              edited.opened(r.version);
               setCancel(false);
               setMessage('Sənəd ləğv edildi.');
               setWarning(r.warning ?? '');
-              setForm(null);
+              resync.current = true;
               detail.reload();
             }
           }}

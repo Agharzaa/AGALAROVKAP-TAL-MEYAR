@@ -91,3 +91,39 @@ export function useMutation(): Mutation {
   }, []);
   return { busy, error, run, clear: () => setError(null) };
 }
+
+/**
+ * The version an editor's fields came from (P8, P9). A document corrected elsewhere is fetched anew
+ * by itself; its new version number must never be joined with the older fields, or saving would pass
+ * the ledger's version check and undo the other correction.
+ */
+export interface EditedVersion {
+  /** What saving and cancelling are sent with. */
+  version: number | undefined;
+  /** The document has a newer version than the fields on screen. */
+  outdated: boolean;
+  /** The fields now are those of this version (opened, saved, loaded anew). */
+  opened: (version: number | undefined) => void;
+  /** Whether the document moved on from the fields. */
+  behind: (current: number) => boolean;
+}
+export function useEditedVersion(
+  current: number | undefined,
+  m: Mutation,
+  reload: () => void,
+): EditedVersion {
+  const [base, setBase] = useState<number>();
+  const behind = (v: number) => base !== undefined && v > base;
+  // Refused without word of the change: the newer version is fetched, the fields stay.
+  useEffect(() => {
+    if (m.error?.code === 'stale') reload();
+  }, [m.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  return {
+    version: base ?? current,
+    outdated: current !== undefined && behind(current) && !m.busy,
+    opened: (v) => {
+      if (v !== undefined) setBase(v);
+    },
+    behind,
+  };
+}
