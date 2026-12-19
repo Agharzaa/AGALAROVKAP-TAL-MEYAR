@@ -448,8 +448,9 @@ test('P2: a payroll already paid is not cancelled; an unpaid later month is', (t
 test('P2: a salary paid before the month ends protects its payroll too', (t) => {
   const f = fixture(t);
   const driver = employee(f, 'Sürücü');
-  const kind = f.item('paymentKind', 'Vergi (haqq)');
-  f.operation('2026-09-28', [f.line('533', [driver], '521.03', [kind], '865')]);
+  const bank = f.partner('Sınaq Bankı', '9900000071');
+  const account = f.bankAccount(bank, 'AZ21TEST00000000000000000021', '223.01', 'AZN', 'Cari');
+  f.bank('out', '2026-09-28', account, [f.bankLine('533', [driver], '865')]);
   const doc = post(f, '2026-09');
   assert.throws(
     () =>

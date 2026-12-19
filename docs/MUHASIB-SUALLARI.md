@@ -58,6 +58,7 @@ Hər qrupda suallar **vaciblik sırası** ilə düzülüb: yuxarıdakılar hər 
 | 33   | Çıxarışda eyni gün, eyni məbləğ, nömrəsiz iki ödəniş                           | Real bank faylları ilə yoxlansın; lazım olsa barmaq izinə qarşı tərəfin IBAN-ı əlavə edilsin           |                |
 | 34   | Hesab planının təkrar oxunması (sürət) — texniki                               | İndi lazım deyil                                                                                       |                |
 | 35   | Kassa orderlərinin yük testi CI-da — texniki                                   | Bank kimi CPU vaxtı ilə ölçülsün, hədd 10 s                                                            |                |
+| 37 ⚠ | Ödənilmiş əmək haqqı: nə ödənişdir, sənəd necə düzəldilir (P2)                 | Pul = bank / kassa; azaltma təsdiqlə, fərq işçinin borcu kimi görünür                                  |                |
 
 ---
 
@@ -474,3 +475,41 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Nə soruşulur:** alıcı borcu ilə təchizatçı borcunun qarşılıqlı silinməsi alış ƏDV-sinin əvəzləşdirilməsi üçün hansı halda əsas ola bilər? Tətbiq edilən qanun maddəsi, qüvvədə olduğu tarix və tələb olunan sənədlər hansılardır?
 - **Meyar indi:** istifadəçinin 16.12.2026 tarixli təsdiqinə əsasən Dt 531 / Kt 211 real ödəniş sayılmır; bu məbləğin başqa qaiməyə keçirilməsi də ödəniş yaratmır.
 - **Mühasib təsdiqləməlidir:** hüquqi əsas və sənədləşmə yoxlanıldıqdan sonra ayrıca qərar verilməlidir; həmin vaxtadək mövcud qayda saxlanılır.
+
+### 37. ⚠ Ödənilmiş əmək haqqı sənədi — P2, 19.12.2026
+
+**Təsdiqlənib** (QERARLAR 2026-12-19): ödənilmiş sənədin ləğvi bloklanır. Avans bank / kassa ilə Dt 533-dür, ay sonunun hesablanması bağlayır (QERARLAR, mərhələ 8 §4). **Aşağıdakı "Təklif" sütunları qərar deyil və proqrama tətbiq edilməyib.**
+
+Nümunə: gross 1 000,00, net 865,00; 865,00 bankdan ödənilib. Sınaqlar: `tests/integration/payroll-paid.test.ts`.
+
+| Hadisə                           | İndi                                                             | Təklif                                                                                                               | Uçota təsir                                                    |
+| -------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Ləğv                             | Cari versiyanın işçilərindən birinə ödəniş düşürsə, bloklanır    | Bütün versiyaların işçilərinə baxılır: ödəniş düşən və ya bu sənəddən açıq artıq ödənişi qalan işçi varsa, bloklanır | Yoxdur: jurnal dəyişmir                                        |
+| Ödənilmiş işçinin silinməsi      | Keçir, 533-də 865,00 işçinin borcu; **sonra ləğv də keçir (P3)** | Azaltma ilə eyni: yalnız səbəb və artıq ödənişin təsdiqi ilə; ləğv bloklu qalır                                      | Hesablama storno olunur, ödəniş qalır, 865,00 işçinin borcudur |
+| Azaltma 1 000 → 600 (net 527,00) | Xəbərdarlıqsız keçir, 338,00 işçinin borcu (P4)                  | Məbləğ və işçi göstərilir; səbəb və təsdiqlə keçir                                                                   | Storno + yeni yazılış; 338,00 işçinin borcudur                 |
+| Ayın dəyişdirilməsi              | Keçir; ödəniş səssizcə başqa ayın olur                           | Ödəniş düşən sənəddə yalnız təsdiqlə; ödənişin hansı aya keçəcəyi göstərilir                                         | Hesablama və vergilər yeni aya keçir, ödənişin tarixi dəyişmir |
+| Artırma 1 000 → 1 200            | Keçir, 169,00 ödəniləcək                                         | Dəyişmir                                                                                                             | Fərq ayrıca ödənilir                                           |
+| Bağlı ay                         | Hamısı bloklanır                                                 | Dəyişmir                                                                                                             | Düzəlişin yolu ayrıca sualdır (aşağıda)                        |
+
+**Nə ödənişdir:**
+
+| 533-ün yazılışı                                | Əsas                                                                 | İndi                                      | Təklif                                                                      |
+| ---------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
+| Bank / kassa, Dt 533 / Kt 22x                  | MERHELE-8 §4                                                         | Ödəniş                                    | Ödəniş                                                                      |
+| Avans (bank / kassa, hesablamadan əvvəl)       | QERARLAR, mərhələ 8 §4                                               | Ödəniş                                    | Ödəniş; hesablama yazılanda onu bağlayır                                    |
+| Əl ilə Dt 533 / Kt 22x                         | Yoxdur                                                               | Ödəniş                                    | Ödəniş (pul hərəkətidir)                                                    |
+| Dt 22x / Kt 533                                | Yoxdur                                                               | Ödənişi azaldır                           | Dəyişmir                                                                    |
+| Açılış krediti (şirkətin köhnə borcu)          | Yoxdur                                                               | Pul əvvəl onu bağlayır                    | Dəyişmir                                                                    |
+| Açılış debeti (işçinin köhnə borcu)            | Yoxdur                                                               | Ödəniş                                    | Əvvəlki avans kimi ayrıca göstərilir; ləğvi bloklayıb-bloklamaması qərardır |
+| Sənədin öz tutulmaları (vergi, fond, 538, 244) | MERHELE-8, yazılışlar; QERARLAR §11                                  | Ödəniş deyil                              | Dəyişmir                                                                    |
+| Əl ilə Dt 533 / Kt 521.03, 522, 538            | MERHELE-8-də bu yazılış tutulmadır; **ödəniş saymağın əsası yoxdur** | Ödəniş (proqramçının fərziyyəsi)          | Ödəniş deyil, tutulmadır                                                    |
+| Əl ilə Dt 533 / Kt 244                         | Yoxdur                                                               | Ödəniş                                    | Əvvəl verilmiş pulla bağlanma kimi ödəniş; qərardır                         |
+| Əl ilə Dt xərc / Kt 533                        | Yoxdur                                                               | Qaytarılan pul sayılır və ləğvi açır (P5) | Əlavə hesablama; ödənişi azaltmır                                           |
+
+**Ödənilmiş maaş səhv hesablanıbsa** — ödəniş sənədinə toxunulmur:
+
+1. Sənəd düzəldilir: əvvəlki yazılış və qırmızı storno qalır, yenisi yazılır.
+2. Az hesablanıb — fərq ödənilir. Çox hesablanıb — 338,00 işçinin borcudur və üç yolla bağlanır: pulu qaytarır (Dt 22x / Kt 533); növbəti ayda 533 üzrə az ödənilir (865,00 − 338,00 = 527,00); 244-ə keçirilir və növbəti sənəddə tutulur (Dt 244 / Kt 533, sonra Dt 533 / Kt 244).
+3. Ödəniş sənədi yalnız özü səhvdirsə (başqa işçiyə yazılıb) düzəldilir: sətirdə işçi dəyişir, pul, tarix və bank qalır.
+
+**Mühasib yoxlasın:** artıq ödənişin maaşdan tutulması üçün işçinin razılığı, müddət və hədd; bağlı və ya bəyannaməsi verilmiş ayda düzəliş dövrü açıb dəqiqləşdirilmiş hesabatla, yoxsa cari ayda aparılsın.

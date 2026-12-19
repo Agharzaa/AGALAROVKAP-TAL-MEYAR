@@ -634,7 +634,8 @@ export function savePayroll(tx: Tx, cmd: CommandOf<'payroll.save'>): CommandResu
 /**
  * P2 (19.12.2026): a payroll already paid, even in part, is not cancelled, as an invoice is not.
  * What an employee was paid (533 outside the payrolls, less what came back) settles the earlier
- * payrolls first; anything left over was paid on this one or ahead of it.
+ * payrolls first; anything left over was paid on this one or ahead of it. Which entries of 533 are
+ * payments, and employees removed from the document, are open questions (MUHASIB-SUALLARI §37).
  */
 function guardPaid(
   tx: Tx,
@@ -685,7 +686,7 @@ function guardPaid(
         ?.name ?? '',
     );
     throw new DomainError(
-      `${number}: ${name} üzrə ${formatMinor(left)} AZN artıq ödənilib (${payers.join(', ')}), ödənilmiş əmək haqqı ləğv edilmir. Səhvi sənədin özündə düzəldin və ya əvvəlcə ödəniş sənədini ləğv edin.`,
+      `${number}: ${name} üzrə ${formatMinor(left)} AZN artıq ödənilib (${payers.join(', ')}), ödənilmiş əmək haqqı ləğv edilmir. Hesablama səhvdirsə, onu sənədin özündə düzəldin; ödəniş sənədi yalnız ödənişin özü səhv yazılıbsa dəyişdirilir.`,
       undefined,
       'conflict',
     );

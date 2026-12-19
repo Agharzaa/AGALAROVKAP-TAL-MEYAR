@@ -594,7 +594,5 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 
 ## 2026-12-19 — Ödənilmiş əmək haqqı sənədi ləğv edilmir (P2)
 
-İstifadəçinin qərarı: qaimədə olduğu kimi bloklanır.
-
-- İşçiyə ödənilən pul (533-ün əmək haqqı sənədlərindən kənar debeti, geri qaytarılan çıxılmaqla) əvvəl əvvəlki ayların əmək haqqını bağlayır; qalan hissə varsa, sənəd hissəvi də olsa ödənilmiş sayılır və ləğv edilmir. Ay bitməmiş verilən avans da ödənişdir.
-- Səhv sənədin özündə düzəldilir (düzəliş bloklanmır) və ya əvvəlcə ödəniş sənədi ləğv olunur. Ödənilməmiş sonrakı ayın sənədi ləğv edilə bilir.
+- **İstifadəçinin qərarı (19.12.2026):** maaş ödənilibsə, əmək haqqı sənədinin ləğvi qaimədə olduğu kimi bloklanır.
+- Yalnız bu təsdiqlənib. Nəyin ödəniş sayılması, ödənişin aylar üzrə bölünməsi, ödənilmiş sənəddə azaltma, işçinin silinməsi və ayın dəyişdirilməsi hələ qərar deyil: `docs/MUHASIB-SUALLARI.md` §37.
