@@ -6,10 +6,11 @@
  * user's data folder, a startup copy is taken before any migration, and an older program refuses
  * a newer database.
  *
- * Off in development (not packaged), in the smoke test and with MEYAR_NO_UPDATE=1.
+ * Off in the trial build, in development (not packaged), in the smoke test and with MEYAR_NO_UPDATE=1.
  */
 import { app, type BrowserWindow } from 'electron';
 import updater from 'electron-updater';
+import { isTrial } from './edition.js';
 
 const { autoUpdater } = updater;
 const EVERY = 4 * 60 * 60 * 1000;
@@ -31,7 +32,8 @@ export function startUpdates(window: BrowserWindow): {
     now = { ...now, ...patch };
     if (!window.isDestroyed()) window.webContents.send('meyar:update', now);
   };
-  const off = !app.isPackaged || !!process.env.MEYAR_SMOKE || process.env.MEYAR_NO_UPDATE === '1';
+  const off =
+    isTrial || !app.isPackaged || !!process.env.MEYAR_SMOKE || process.env.MEYAR_NO_UPDATE === '1';
   if (off) return { current: () => now, install: () => {} };
 
   // Releases are published as test pre-releases by CI (unsigned builds).

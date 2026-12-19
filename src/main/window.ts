@@ -19,6 +19,7 @@ import { fetchAmb } from './amb.js';
 import { dvxCancel, dvxConnected, dvxDiagnose, dvxExport, openDvxPortal } from './dvx-portal.js';
 import { startUpdates } from './updater.js';
 import { fitZoom } from './fit-zoom.js';
+import { isTrial, TRIAL_NAME } from './edition.js';
 
 export interface WindowOptions {
   ledger: LedgerClient;
@@ -88,7 +89,7 @@ export async function createMainWindow(options: WindowOptions): Promise<BrowserW
     minWidth: 1024,
     minHeight: 640,
     show: false,
-    title: 'Meyar',
+    title: isTrial ? TRIAL_NAME : 'Meyar',
     // The desk colour of the theme, so there is no white flash on start.
     backgroundColor: THEMES[theme].desk,
     autoHideMenuBar: true,

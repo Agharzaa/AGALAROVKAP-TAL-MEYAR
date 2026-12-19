@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LedgerClient } from './ledger-client.js';
 import { createMainWindow } from './window.js';
+import { isTrial, TRIAL_NAME } from './edition.js';
 
 // Refuse smoke mode before setting paths, opening the database or creating a window.
 if (process.env.MEYAR_SMOKE && !process.env.MEYAR_DATA_DIR?.trim()) {
@@ -16,7 +17,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const rendererFile = path.resolve(here, '../../../web/index.html');
 const preloadFile = path.join(here, '../preload/preload.cjs');
 // User data lives outside the installation folder; uninstall and updates never touch it.
-app.setPath('userData', process.env.MEYAR_DATA_DIR || path.join(app.getPath('appData'), 'Meyar'));
+app.setPath(
+  'userData',
+  process.env.MEYAR_DATA_DIR || path.join(app.getPath('appData'), isTrial ? TRIAL_NAME : 'Meyar'),
+);
 const dataDir = path.join(app.getPath('userData'), 'data');
 const backupDir = path.join(app.getPath('userData'), 'backups');
 // Ledger v3 (subkonto model) starts in its own file; the stage-A test database stays untouched.
