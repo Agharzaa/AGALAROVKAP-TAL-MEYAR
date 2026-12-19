@@ -386,6 +386,118 @@ test('P2: tax withheld by hand (Dt 533 / Kt 521.03) is not a payment', (t) => {
   s.cancel(doc);
 });
 
+test('P2: money is divided once — a withholding by hand closes its month without money', (t) => {
+  const s = setup(t);
+  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
+  const september = s.save('2026-09', s.lines('2026-09'));
+  s.f.operation('2026-10-01', [s.f.line('533', [s.a], '521.03', [kind], '100')]);
+  s.pay('2026-10-05', [[s.a, '765']]);
+  const october = s.save('2026-10', s.lines('2026-10'));
+  s.pay('2026-11-05', [[s.a, '865']]);
+  assert.equal(s.owed(s.a), 0n);
+  // 1 630.00 was paid: 765.00 and 865.00, not 865.00 twice.
+  assert.deepEqual(s.paidOf(september), [['İşçi A', '765.00', '0.00']]);
+  assert.deepEqual(s.paidOf(october), [['İşçi A', '865.00', '0.00']]);
+  s.refused(() => s.cancel(september), /İşçi A üzrə 765\.00/);
+  s.refused(() => s.cancel(october), /İşçi A üzrə 865\.00/);
+  // The refusal names the money of this very month.
+  const numbers = s.f.db
+    .all("SELECT number FROM bank_documents WHERE direction='out' ORDER BY date")
+    .map((r) => String(r.number));
+  s.refused(() => s.cancel(september), new RegExp(`\\(${numbers[0]}\\)`));
+  s.refused(() => s.cancel(october), new RegExp(`\\(${numbers[1]}\\)`));
+});
+
+test('P2: a correction counts what was withheld: 765.00 paid and 100.00 withheld of 865.00', (t) => {
+  const s = setup(t);
+  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
+  const september = s.save('2026-09', s.lines('2026-09'));
+  const withheld = s.f.operation('2026-10-01', [s.f.line('533', [s.a], '521.03', [kind], '100')]);
+  s.pay('2026-10-05', [[s.a, '765']]);
+  const october = s.save('2026-10', s.lines('2026-10'));
+  const payment = s.pay('2026-11-05', [[s.a, '865']]);
+  // 527.00 − 100.00 withheld leaves 427.00 to pay: 338.00 of the 765.00 is too much, as on 533.
+  const low = s.lines('2026-09', '600');
+  s.refused(
+    () => s.save('2026-09', low, september),
+    /ödənilib 765\.00, əl ilə tutulub 100\.00.*527\.00.*338\.00/,
+  );
+  s.refused(() => s.save('2026-09', low, september, [[s.a, '238']]), OVERPAID);
+  const lowered = s.save('2026-09', low, september, [[s.a, '338']]);
+  assert.equal(s.owed(s.a), -33_800n);
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '765.00', '338.00']]);
+  assert.deepEqual(s.paidOf(october), [['İşçi A', '865.00', '0.00']]);
+  // October's payment undone: September still has its own money, October is free.
+  s.run({ type: 'bank.cancel', ...s.ref(payment), reason: 'Sınaq' });
+  s.refused(() => s.cancel(lowered), /765\.00.*338\.00 AZN artıq ödənişdir/);
+  s.cancel(october);
+  // The withholding undone: only what is beyond 527.00 is too much.
+  s.run({ type: 'operation.cancel', ...s.ref(withheld), reason: 'Sınaq' });
+  assert.deepEqual(s.paidOf(lowered), [['İşçi A', '765.00', '238.00']]);
+});
+
+test('P2: removing the employee leaves the money with its own month, the withholding is no payment', (t) => {
+  const s = setup(t);
+  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
+  const september = s.save('2026-09', s.lines('2026-09'));
+  s.f.operation('2026-10-01', [s.f.line('533', [s.a], '521.03', [kind], '100')]);
+  s.pay('2026-10-05', [[s.a, '765']]);
+  const october = s.save('2026-10', s.lines('2026-10'));
+  const removed = s.save('2026-09', without(s.lines('2026-09'), s.a), september, [[s.a, '765']]);
+  assert.deepEqual(s.paidOf(removed), [['İşçi A', '765.00', '765.00']]);
+  assert.deepEqual(s.paidOf(october), []);
+  s.refused(() => s.cancel(removed), /765\.00/);
+  s.cancel(october);
+});
+
+test('P2: whatever is written on 533, no qəpik is given to two payrolls', (t) => {
+  const s = setup(t);
+  const kind = s.f.item('paymentKind', 'Vergi (haqq)');
+  const expense = s.f.item('expenseItem', 'Bank xidmətləri');
+  const minor = (v: string) => BigInt(v.replace('.', ''));
+  // A fixed sequence, the same on every run.
+  let seed = 20261219;
+  const next = (n: number) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor((seed / 2147483648) * n);
+  };
+  const months = ['2026-09', '2026-10', '2026-11', '2026-12'];
+  const docs = months.map((m) => s.save(m, s.lines(m)));
+  for (let step = 0; step < 60; step += 1) {
+    const date = `${months[next(4)]}-${String(1 + next(28)).padStart(2, '0')}`;
+    const amount = String(50 + next(900));
+    const what = next(6);
+    if (what <= 1) s.pay(date, [[s.a, amount]]);
+    else if (what === 2)
+      s.f.operation(date, [s.f.line('533', [s.a], '521.03', [kind], String(10 + next(90)))]);
+    else if (what === 3)
+      s.f.operation(date, [s.f.line('721', [expense], '533', [s.a], String(10 + next(90)))]);
+    else if (what === 4)
+      s.f.bank('in', date, s.account, [s.f.bankLine('533', [s.a], String(10 + next(200)))]);
+    else {
+      const i = next(4);
+      const list = s.lines(months[i]!, String(400 + next(900)));
+      try {
+        docs[i] = s.save(months[i]!, list, docs[i]);
+      } catch (e) {
+        const over = /İşçi A — .*artıq ödəniş ([\d.]+) AZN/.exec((e as Error).message);
+        assert.ok(over, String(e));
+        docs[i] = s.save(months[i]!, list, docs[i], [[s.a, over[1]!]]);
+      }
+    }
+    const money = s.f.db.get(
+      `SELECT COALESCE(SUM(CASE WHEN dt_account='533' THEN amount ELSE -amount END),0) AS b FROM postings
+       WHERE (dt_account='533' AND dt_s1=?1 AND kt_account LIKE '22%')
+          OR (kt_account='533' AND kt_s1=?1 AND dt_account LIKE '22%')`,
+      s.a,
+    )!.b as bigint;
+    const parts = docs.flatMap((d) => s.paidOf(d));
+    const given = parts.reduce((x, p) => x + minor(p[1]!), 0n);
+    assert.ok(given <= (money > 0n ? money : 0n), `step ${step}: ${given} of ${money}`);
+    assert.ok(parts.every((p) => minor(p[2]!) <= minor(p[1]!)));
+  }
+});
+
 test('P2: the payslip and the settlements tell payments, returns, accruals and withholdings apart', (t) => {
   const s = setup(t);
   s.save('2026-09', s.lines('2026-09'));

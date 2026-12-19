@@ -11,6 +11,7 @@ import {
   contributionLabel,
   extraPayLabel,
   noExemption,
+  overpaidOf,
   secondJob,
   parseRates,
   payrollFor,
@@ -246,6 +247,7 @@ interface Overpaid {
   employeeId: string;
   name: string;
   paid: string;
+  withheld: string;
   net: string;
   excess: string;
 }
@@ -260,7 +262,7 @@ function overpaidBy(
     const a = amounts[i];
     if (i >= 0 && !a) return []; // an unreadable line: the ledger names what is wrong with it
     const net = a ? a.pay : 0n;
-    const excess = parseMoney(x.paid) - net;
+    const excess = overpaidOf({ paid: parseMoney(x.paid), withheld: parseMoney(x.withheld) }, net);
     return excess > parseMoney(x.excess)
       ? [{ ...x, net: formatMinor(net), excess: formatMinor(excess) }]
       : [];
@@ -896,6 +898,9 @@ export function PayrollEditor({ id }: { id?: string }) {
                 <th scope="col" className="num">
                   Ödənilib
                 </th>
+                <th scope="col" className="num" title="Əməliyyatla: Dt 533 / Kt 521, 522, 538">
+                  Əl ilə tutulub
+                </th>
                 <th scope="col" className="num">
                   Sənəd üzrə
                 </th>
@@ -909,6 +914,7 @@ export function PayrollEditor({ id }: { id?: string }) {
                 <tr key={x.employeeId}>
                   <td>{x.name}</td>
                   <td className="num">{money(x.paid)}</td>
+                  <td className="num">{money(x.withheld)}</td>
                   <td className="num">{money(x.net)}</td>
                   <td className="num">
                     <strong>{money(x.excess)}</strong>

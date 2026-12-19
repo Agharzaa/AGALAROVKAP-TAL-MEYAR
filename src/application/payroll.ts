@@ -14,6 +14,7 @@ import {
   kindOf533,
   monthBounds,
   noExemption,
+  overpaidOf,
   secondJob,
   parseRates,
   payrollFor,
@@ -668,8 +669,9 @@ function confirmOverpaid(
       employeeId,
       name: employeeName(tx.db, companyId, employeeId),
       paid: x.paid,
+      withheld: x.withheld,
       net: net.get(employeeId) ?? 0n,
-      excess: x.paid - (net.get(employeeId) ?? 0n),
+      excess: overpaidOf(x, net.get(employeeId) ?? 0n),
       was: x.excess,
     }))
     .filter((x) => x.excess > x.was);
@@ -678,7 +680,7 @@ function confirmOverpaid(
   const what = grown
     .map(
       (x) =>
-        `${x.name} — ödənilib ${formatMinor(x.paid)}, sənəd üzrə ödəniləcək ${formatMinor(x.net)}, artıq ödəniş ${formatMinor(x.excess)} AZN`,
+        `${x.name} — ödənilib ${formatMinor(x.paid)}${x.withheld ? `, əl ilə tutulub ${formatMinor(x.withheld)}` : ''}, sənəd üzrə ödəniləcək ${formatMinor(x.net)}, artıq ödəniş ${formatMinor(x.excess)} AZN`,
     )
     .join('; ');
   if (grown.some((x) => given.get(x.employeeId) !== x.excess))
@@ -693,6 +695,7 @@ function confirmOverpaid(
     lines: grown.map((x) => ({
       employee: x.name,
       paid: formatMinor(x.paid),
+      withheld: formatMinor(x.withheld),
       net: formatMinor(x.net),
       excess: formatMinor(x.excess),
     })),
@@ -867,6 +870,7 @@ export function payrollDocument(db: Db, companyId: string, id: string): PayrollD
             employeeId,
             name: employeeName(db, companyId, employeeId),
             paid: formatMinor(x.paid),
+            withheld: formatMinor(x.withheld),
             excess: formatMinor(x.excess),
           }))
       : [];

@@ -601,6 +601,6 @@ Plan: `docs/MERHELE-10-MALIYYE-HESABATLARI.md`. İstifadəçi növbəti mərhəl
 3. Ödənilmiş işçinin silinməsi və məbləğin azaldılması açıq dövrdə səbəb və nəticənin açıq təsdiqi ilə mümkündür. Əvvəlki yazılışların izi və faktiki ödəniş qorunur, artıq ödəniş ayrıca göstərilir. Avtomatik tutulma yoxdur.
 4. Silinmiş işçi də ləğv yoxlamasında nəzərə alınır: bu sənədə aid ödəniş nəzərdən qaçmır, başqa sənədin ödənişi əsassız qadağa yaratmır.
 
-**Tətbiq üsulu (proqramçının seçimi, istifadəçinin qərarı deyil):** 533-də ödəniş konkret sənədə bağlanmır, ona görə pul tarixcə əvvəlki hesablamanı bağlayır; azaldılan və ya silinən işçinin artıq ödənişi pul qaytarılanadək həmin sənəddə qalır (`src/application/payroll-paid.ts`).
+**Tətbiq üsulu (proqramçının seçimi, istifadəçinin qərarı deyil):** 533-də ödəniş konkret sənədə bağlanmır, ona görə ödəniş və əl ilə tutulma tarix sırası ilə əvvəlki hesablamanı bağlayır, hər qəpik yalnız bir dəfə bölünür; əl ilə tutulma ödəniş sayılmır, amma ödəniləcəyi azaldır; azaldılan və ya silinən işçinin artıq ödənişi pul qaytarılanadək həmin sənəddə qalır (`src/application/payroll-paid.ts`).
 
 Ayın dəyişdirilməsi, açılış debeti və 244 bu qərara daxil deyil: `docs/MUHASIB-SUALLARI.md` §37.
