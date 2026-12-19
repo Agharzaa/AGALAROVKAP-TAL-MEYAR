@@ -5,7 +5,7 @@ import path from 'node:path';
 
 // Run the actual main entry point in a child with in-memory Electron, filesystem and worker
 // substitutes. Even the unfixed regression cannot open a window or touch a real database.
-function startup(smoke: boolean, dataDir?: string) {
+function startup(smoke: boolean, dataDir?: string, name = 'Meyar') {
   const env = { ...process.env };
   delete env.MEYAR_SMOKE;
   delete env.MEYAR_SMOKE_DVX;
@@ -27,6 +27,7 @@ function startup(smoke: boolean, dataDir?: string) {
       electron: \`
         const s = globalThis.smokeState;
         export const app = {
+          getName: () => '${name}',
           setPath: (_, value) => { s.userData = value; },
           getPath: (name) => name === 'userData' ? s.userData : 'default-appdata',
           requestSingleInstanceLock: () => { s.locks++; return true; },
@@ -63,7 +64,7 @@ function startup(smoke: boolean, dataDir?: string) {
         export async function createMainWindow() {
           const s = globalThis.smokeState;
           s.windows++;
-          return { webContents: {
+          return { getTitle: () => 'Meyar', webContents: {
             executeJavaScript: async (code) => {
               s.commands.push(code);
               return { ok: true, value: { id: 'synthetic-company' } };
@@ -143,4 +144,13 @@ test('T6: ordinary startup without smoke keeps using the default data directory'
     path.join('default-appdata', 'Meyar', 'data', 'meyar-v3.sqlite'),
   );
   assert.deepEqual(s.commands, []);
+});
+
+test('the trial build opens its own data folder, never the real one', () => {
+  const s = startup(false, undefined, 'Meyar Sinaq');
+  const own = path.join('default-appdata', 'Meyar Sinaq');
+  assert.equal(s.error, undefined);
+  assert.equal(s.workers.length, 2);
+  for (const w of s.workers) assert.equal(w.file, path.join(own, 'data', 'meyar-v3.sqlite'));
+  assert.deepEqual(s.writes, [path.join(own, 'data'), path.join(own, 'backups')]);
 });

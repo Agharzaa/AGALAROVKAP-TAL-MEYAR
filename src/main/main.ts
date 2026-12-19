@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LedgerClient } from './ledger-client.js';
 import { createMainWindow } from './window.js';
+import { APP_NAME } from './edition.js';
 
 // Refuse smoke mode before setting paths, opening the database or creating a window.
 if (process.env.MEYAR_SMOKE && !process.env.MEYAR_DATA_DIR?.trim()) {
@@ -16,7 +17,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const rendererFile = path.resolve(here, '../../../web/index.html');
 const preloadFile = path.join(here, '../preload/preload.cjs');
 // User data lives outside the installation folder; uninstall and updates never touch it.
-app.setPath('userData', process.env.MEYAR_DATA_DIR || path.join(app.getPath('appData'), 'Meyar'));
+app.setPath('userData', process.env.MEYAR_DATA_DIR || path.join(app.getPath('appData'), APP_NAME));
 const dataDir = path.join(app.getPath('userData'), 'data');
 const backupDir = path.join(app.getPath('userData'), 'backups');
 // Ledger v3 (subkonto model) starts in its own file; the stage-A test database stays untouched.
@@ -91,7 +92,10 @@ else {
       });
     })
     .catch((error: Error) => {
-      dialog.showErrorBox('Meyar açılmadı', `${error.message}\n\nMəlumatlarınız dəyişdirilmədi.`);
+      dialog.showErrorBox(
+        `${APP_NAME} açılmadı`,
+        `${error.message}\n\nMəlumatlarınız dəyişdirilmədi.`,
+      );
       app.quit();
     });
 }
@@ -138,6 +142,9 @@ async function smoke(window: import('electron').BrowserWindow, out: string) {
       result.dvx = await (await import('./dvx-smoke.js')).dvxSmoke(window);
     window.webContents.reload();
     await new Promise((r) => setTimeout(r, 2500));
+    // What the user sees the program call itself.
+    result.title = window.getTitle();
+    result.brand = await js(`document.querySelector('.brand')?.innerText.replace(/\\s+/g, ' ')`);
     await writeFile(
       out.replace(/\.json$/, '.png'),
       (await window.webContents.capturePage()).toPNG(),

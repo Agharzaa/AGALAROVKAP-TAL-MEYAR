@@ -8,6 +8,7 @@ import { SearchField, matches } from '../filters';
 import { day, stamp } from '../format';
 import { useMutation, useQuery } from '../hooks';
 import { pages } from '../pages';
+import { useProduct } from '../product';
 import { DateInput, Field, Notice } from '../ui';
 import { useWindow } from '../workspace';
 
@@ -21,7 +22,7 @@ export function SettingsPage() {
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
-  const [version, setVersion] = useState('');
+  const product = useProduct();
   const [theme, setTheme] = useState<Theme>('light');
   const m = useMutation();
   useEffect(() => {
@@ -32,10 +33,6 @@ export function SettingsPage() {
     setThrough(company.closedThrough);
   }, [company?.version, company?.closedThrough]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    void api
-      .version()
-      .then(setVersion)
-      .catch(() => undefined);
     void api
       .theme()
       .then(setTheme)
@@ -221,7 +218,9 @@ export function SettingsPage() {
               <ShieldCheck size={15} /> Ehtiyat nüsxə saxla
             </button>
           </div>
-          <p className="panel-foot">Meyar {version}</p>
+          <p className="panel-foot">
+            {product.name} {product.version}
+          </p>
         </section>
       </div>
     </ModuleFrame>

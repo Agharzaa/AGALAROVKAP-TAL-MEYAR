@@ -63,6 +63,32 @@ jobs:
           $r = Get-Content $env:MEYAR_SMOKE -Raw | ConvertFrom-Json
           if (!$r.company.ok -or !$r.trial -or !$r.integrity) { throw "Installed app smoke failed: $(Get-Content $env:MEYAR_SMOKE -Raw)" }
           Write-Host "Installed app ran the ledger worker and created $db"
+      # The trial build ("Meyar Sinaq"): built and checked on pull requests and by hand, never on
+      # the runs that publish a release.
+      - name: Build the trial installer
+        if: github.event_name != 'push'
+        run: npm run dist:sinaq
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install and open the trial build (address, standard data folder, updates off)
+        if: github.event_name != 'push'
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'sinaq.log'
+          node .github/scripts/trial-installed.mjs 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) {
+            $why = ((Get-Content $log | Where-Object { $_ -notmatch '^::' } | Select-Object -Last 25) -join '%0A')
+            Write-Host "::error title=Meyar Sinaq::$why"
+            exit 1
+          }
+      - name: Trial installer
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meyar-Sinaq-Windows-unsigned
+          path: release/sinaq/Meyar-Sinaq-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
       # One prerelease per package version: published from the first validated main build
       # (or a v* tag) whose version has no release yet. Later builds of the same version skip.
       - name: Publish the unsigned test release

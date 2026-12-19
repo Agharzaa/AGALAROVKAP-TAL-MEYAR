@@ -1046,3 +1046,8 @@ Rəqəmlər və kontragent adları repozitoriyaya yazılmır: tam cədvəl yerli
 9. **Yeniləmələr imzasızdır; CI `contents: write` bütün tetikləyicilərdə.** Tövsiyə: kod imzası; yazma hüququ yalnız main / teq.
 10. **`MEYAR_SMOKE` quraşdırılmışda da işləyir** (real bazaya "Smoke MMC"). Tövsiyə: yalnız `MEYAR_DATA_DIR` ilə.
 11. **Ekranlar:** Insert / Esc (bağla) / F düymələri yoxdur (tövsiyə: bir ortaq hook); hesab kartında PDF və Çap yoxdur (tövsiyə: əlavə); Kontragent / İşçi / Qayda dialoqunda Esc yazılanı soruşmadan atır (tövsiyə: soruşmaq).
+
+## P2 — ödənilmiş əmək haqqı sənədi (19.12.2026, branch `fix/p2-payroll-cancel`, buraxılmayıb)
+
+- Təsdiqlənən qayda (QERARLAR 2026-12-19) yazılıb: ləğv yoxlaması silinmiş işçini də görür (P3), əl ilə hesablama qaytarılan pul sayılmır (P5), azaltma və silmə səbəb və təsdiqlə. Məntiq `src/application/payroll-paid.ts`, sınaqlar `tests/integration/payroll-paid.test.ts`.
+- Codex-in baxışını gözləyir. Açıq: ayın dəyişdirilməsi, açılış debeti, 244 — `docs/MUHASIB-SUALLARI.md` §37.

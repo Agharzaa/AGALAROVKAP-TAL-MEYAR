@@ -23,6 +23,7 @@
     "test:ui": "node --import tsx --test \"tests/ui/*.test.tsx\"",
     "start": "npm run runtime:install && npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:sinaq": "npm run build && electron-builder --config electron-builder.sinaq.cjs --win nsis --x64 --publish never",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

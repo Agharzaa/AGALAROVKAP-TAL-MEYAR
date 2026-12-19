@@ -16,7 +16,7 @@ import { formFromDraft, RuleDialog } from './rules';
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { day, money, stamp, toField } from '../format';
-import { dialogOpen, useMutation, useQuery } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion, versionHint } from '../hooks';
 import { viewTitle } from '../pages';
 import {
   blankLine as blank,
@@ -31,7 +31,7 @@ import {
 import { Picker, type Option } from '../picker';
 import { rateHint, useAutoRate } from '../rates';
 import { Postings, todayIso } from '../postings';
-import { Confirm, DateInput, Field, Notice, PostingRule } from '../ui';
+import { Confirm, DateInput, Field, Notice, PostingRule, OutdatedNotice } from '../ui';
 import { useWindow, useWorkspace } from '../workspace';
 
 type Direction = 'in' | 'out';
@@ -109,6 +109,13 @@ export function BankEditor({
   const [reason, setReason] = useState('');
   const [learn, setLearn] = useState(false);
   const doc = detail.data;
+  const edited = useEditedVersion(doc?.version, m, detail.reload);
+  const reload = () => {
+    m.clear();
+    setMessage('');
+    resync.current = true;
+    detail.reload();
+  };
   const draft = useQuery<RuleDraft>(
     learn && id ? { type: 'ruleDraft', companyId: win.companyId, documentId: id } : null,
   );
@@ -169,11 +176,18 @@ export function BankEditor({
     // A prefilled statement row is not saved yet: it counts as unsaved work.
     baseline.current = row && !doc ? '' : snapshot(initial);
     setForm(initial);
+    if (doc) edited.opened(doc.version);
   }, [doc, form, id, catalog, row]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!doc || !resync.current) return;
+    if (!doc) return;
+    // Changed elsewhere: the window follows the document only while nothing is typed in it and it is
+    // not being cancelled.
+    const untouched =
+      !!form && !cancel && edited.behind(doc.version) && snapshot(form) === baseline.current;
+    if (!resync.current && !untouched) return;
     resync.current = false;
     const next = fromDetail(doc);
+    edited.opened(doc.version);
     baseline.current = snapshot(next);
     setForm(next);
   }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -219,7 +233,7 @@ export function BankEditor({
       counterpartyTaxId: form.counterpartyTaxId,
       purpose: form.purpose,
       lines: form.lines.map(toInput),
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: edited.version } : {}),
       ...(fromStatement && statementLineId ? { statementLineId } : {}),
     });
     if (!r) return;
@@ -232,6 +246,7 @@ export function BankEditor({
         ? 'Düzəliş uçota alındı: köhnə yazılış storno edildi, yenisi yazıldı.'
         : `Sənəd ${r.number} uçota alındı.`,
     );
+    edited.opened(r.version);
     resync.current = true;
     if (!id) {
       baseline.current = snapshot({ ...form, number: r.number ?? form.number });
@@ -284,7 +299,7 @@ export function BankEditor({
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? versionHint(edited) : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -383,6 +398,7 @@ export function BankEditor({
             </Notice>
           )}
           {m.error && <Notice onClose={m.clear}>{m.error.message}</Notice>}
+          {edited.outdated && <OutdatedNotice version={doc?.version} onReload={reload} />}
           {message && (
             <Notice kind="success" onClose={() => setMessage('')}>
               {message}
@@ -600,7 +616,7 @@ export function BankEditor({
             )}
           </section>
         )}
-        {doc && (
+        {doc && !edited.outdated && (
           <section className="invoice-postings" aria-label="Yazılışlar" id={`postings-${win.id}`}>
             <div className="section-head">
               <h2>Yazılışlar</h2>
@@ -646,10 +662,11 @@ export function BankEditor({
               type: 'bank.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: edited.version!,
               reason,
             });
             if (r) {
+              edited.opened(r.version);
               setCancel(false);
               setMessage('Sənəd ləğv edildi: yazılışları storno edildi.');
               resync.current = true;

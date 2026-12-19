@@ -406,3 +406,61 @@ test('Ə10: the 2026 relief of 200 is given only at the main workplace', (t) => 
   assert.deepEqual(tax.get(main), ['200.00', '24.00']);
   assert.deepEqual(tax.get(second), ['0.00', '30.00']);
 });
+
+test('P2: a payroll already paid is not cancelled; an unpaid later month is', (t) => {
+  const f = fixture(t);
+  const bank = f.partner('Sınaq Bankı', '9900000071');
+  const account = f.bankAccount(bank, 'AZ21TEST00000000000000000021', '223.01', 'AZN', 'Cari');
+  const founder = f.partner('Təsisçi', '', 'individual');
+  const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
+  f.operation('2026-08-01', [f.line('223.01', [account], '301', [founder, capital], '10000')]);
+  const driver = employee(f, 'Sürücü');
+  const office = employee(f, 'Mühasib');
+  const september = post(f, '2026-09');
+  const october = post(f, '2026-10');
+  const cancel = (doc: { id?: string; version?: number }) =>
+    run(f, {
+      type: 'payroll.cancel',
+      companyId: f.companyId,
+      id: doc.id,
+      version: doc.version,
+      reason: 'səhv',
+    });
+  // A part paid to one employee is enough, and the unpaid October does not hide it.
+  const paid = f.bank('out', '2026-10-05', account, [f.bankLine('533', [driver], '500')]);
+  const before = balance(f, '533');
+  assert.throws(() => cancel(september), /Sürücü.*500\.00.*BX-/);
+  assert.equal(balance(f, '533'), before, 'nothing was written');
+  cancel(october);
+  assert.equal(balance(f, '533', office), balance(f, '533', driver) - 50_000n);
+  // Once the payment is cancelled, so can the payroll be.
+  run(f, {
+    type: 'bank.cancel',
+    companyId: f.companyId,
+    id: paid.id,
+    version: paid.version,
+    reason: 'səhv',
+  });
+  cancel(september);
+  assert.equal(balance(f, '533'), 0n);
+});
+
+test('P2: a salary paid before the month ends protects its payroll too', (t) => {
+  const f = fixture(t);
+  const driver = employee(f, 'Sürücü');
+  const bank = f.partner('Sınaq Bankı', '9900000071');
+  const account = f.bankAccount(bank, 'AZ21TEST00000000000000000021', '223.01', 'AZN', 'Cari');
+  f.bank('out', '2026-09-28', account, [f.bankLine('533', [driver], '865')]);
+  const doc = post(f, '2026-09');
+  assert.throws(
+    () =>
+      run(f, {
+        type: 'payroll.cancel',
+        companyId: f.companyId,
+        id: doc.id,
+        version: doc.version,
+        reason: 'səhv',
+      }),
+    /Sürücü.*865\.00/,
+  );
+});

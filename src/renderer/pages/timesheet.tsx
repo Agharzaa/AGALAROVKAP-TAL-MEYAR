@@ -17,7 +17,7 @@ import { api } from '../api';
 import { useCatalog } from '../catalog';
 import { ModuleFrame } from '../frame';
 import { monthTitle, today } from '../format';
-import { dialogOpen, useMutation, useQuery } from '../hooks';
+import { dialogOpen, useMutation, useQuery, useEditedVersion } from '../hooks';
 import { pages, viewTitle } from '../pages';
 import { usePrint } from '../print';
 import {
@@ -30,6 +30,7 @@ import {
   PostingRule,
   Status,
   type Column,
+  OutdatedNotice,
 } from '../ui';
 import { useWindow, useWorkspace } from '../workspace';
 import { workbook } from '../xlsx';
@@ -141,10 +142,18 @@ export function TimesheetEditor({ id }: { id?: string }) {
     id ? { type: 'timesheet', companyId: win.companyId, id } : null,
   );
   const doc = detail.data;
+  const resync = useRef(false);
   const [month, setMonth] = useState(previousMonth(today().slice(0, 7)));
   const [days, setDays] = useState<TimesheetDay[]>([]);
   const [rows, setRows] = useState<RowForm[] | null>(null);
   const m = useMutation();
+  const edited = useEditedVersion(doc?.version, m, detail.reload);
+  const reload = () => {
+    m.clear();
+    setMessage('');
+    resync.current = true;
+    detail.reload();
+  };
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
   const [cancel, setCancel] = useState(false);
@@ -170,30 +179,43 @@ export function TimesheetEditor({ id }: { id?: string }) {
       setFailure((e as Error).message);
     }
   }
+  const baseline = useRef('');
+  const load = (d: TimesheetDetail) => {
+    const next = d.rows.map((r) => ({
+      employeeId: r.employeeId,
+      name: r.name,
+      cells: r.cells,
+      overtime: r.overtime === '0' ? '' : r.overtime,
+      night: r.night === '0' ? '' : r.night,
+    }));
+    edited.opened(d.version);
+    setMonth(d.month);
+    setDays(d.days);
+    setRows(next);
+    baseline.current = JSON.stringify({ month: d.month, rows: next });
+  };
   useEffect(() => {
     if (rows) return;
     if (id && !doc) return;
-    if (doc) {
-      setMonth(doc.month);
-      setDays(doc.days);
-      setRows(
-        doc.rows.map((r) => ({
-          employeeId: r.employeeId,
-          name: r.name,
-          cells: r.cells,
-          overtime: r.overtime === '0' ? '' : r.overtime,
-          night: r.night === '0' ? '' : r.night,
-        })),
-      );
-    } else void fill(month, false);
+    if (doc) load(doc);
+    else void fill(month, false);
   }, [doc, rows, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!doc || !rows) return;
+    // Changed elsewhere: the window follows the document only while nothing is typed in it and it is
+    // not being cancelled.
+    const untouched =
+      !cancel && edited.behind(doc.version) && JSON.stringify({ month, rows }) === baseline.current;
+    if (!resync.current && !untouched) return;
+    resync.current = false;
+    load(doc);
+  }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (doc) ws.setLabel(win.id, doc.number);
   }, [doc?.number]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Unsaved: the month or the grid differs from what it opened with (or was last saved as).
   const snapshot = rows ? JSON.stringify({ month, rows }) : '';
-  const baseline = useRef('');
   useEffect(() => {
     if (!snapshot) baseline.current = '';
     else if (!baseline.current) baseline.current = snapshot;
@@ -263,9 +285,10 @@ export function TimesheetEditor({ id }: { id?: string }) {
         overtime: x.overtime,
         night: x.night,
       })),
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: edited.version } : {}),
     });
     if (!r) return;
+    edited.opened(r.version);
     baseline.current = snapshot;
     ws.setDirty(win.id, false);
     if (close) {
@@ -275,7 +298,7 @@ export function TimesheetEditor({ id }: { id?: string }) {
     setMessage(id ? 'Tabel saxlanıldı.' : `Tabel ${r.number} saxlanıldı.`);
     if (!id) ws.retarget(win.id, { type: 'timesheet', id: r.id });
     else {
-      setRows(null);
+      resync.current = true;
       detail.reload();
     }
   }
@@ -436,6 +459,7 @@ export function TimesheetEditor({ id }: { id?: string }) {
       notices={
         <>
           {m.error && <Notice onClose={m.clear}>{m.error.message}</Notice>}
+          {edited.outdated && <OutdatedNotice version={doc?.version} onReload={reload} />}
           {failure && <Notice onClose={() => setFailure('')}>{failure}</Notice>}
           {message && (
             <Notice kind="success" onClose={() => setMessage('')}>
@@ -548,13 +572,14 @@ export function TimesheetEditor({ id }: { id?: string }) {
               type: 'timesheet.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: edited.version!,
               reason,
             });
             if (r) {
+              edited.opened(r.version);
               setCancel(false);
               setMessage('Tabel ləğv edildi.');
-              setRows(null);
+              resync.current = true;
               detail.reload();
             }
           }}

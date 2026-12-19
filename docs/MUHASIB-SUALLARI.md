@@ -58,6 +58,7 @@ Hər qrupda suallar **vaciblik sırası** ilə düzülüb: yuxarıdakılar hər 
 | 33   | Çıxarışda eyni gün, eyni məbləğ, nömrəsiz iki ödəniş                           | Real bank faylları ilə yoxlansın; lazım olsa barmaq izinə qarşı tərəfin IBAN-ı əlavə edilsin           |                |
 | 34   | Hesab planının təkrar oxunması (sürət) — texniki                               | İndi lazım deyil                                                                                       |                |
 | 35   | Kassa orderlərinin yük testi CI-da — texniki                                   | Bank kimi CPU vaxtı ilə ölçülsün, hədd 10 s                                                            |                |
+| 37 ⚠ | Ödənilmiş əmək haqqı: ayın dəyişdirilməsi, açılış debeti, 244 (P2)             | Aşağıda §37; indiki davranış dəyişməyib                                                                |                |
 
 ---
 
@@ -474,3 +475,16 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Nə soruşulur:** alıcı borcu ilə təchizatçı borcunun qarşılıqlı silinməsi alış ƏDV-sinin əvəzləşdirilməsi üçün hansı halda əsas ola bilər? Tətbiq edilən qanun maddəsi, qüvvədə olduğu tarix və tələb olunan sənədlər hansılardır?
 - **Meyar indi:** istifadəçinin 16.12.2026 tarixli təsdiqinə əsasən Dt 531 / Kt 211 real ödəniş sayılmır; bu məbləğin başqa qaiməyə keçirilməsi də ödəniş yaratmır.
 - **Mühasib təsdiqləməlidir:** hüquqi əsas və sənədləşmə yoxlanıldıqdan sonra ayrıca qərar verilməlidir; həmin vaxtadək mövcud qayda saxlanılır.
+
+### 37. ⚠ Ödənilmiş əmək haqqı — açıq qalanlar (P2), 19.12.2026
+
+Təsdiqlənən hissə `docs/QERARLAR.md`-dədir (2026-12-19). Aşağıdakılar qərar deyil; "İndi" sütunu yalnız mövcud davranışdır və sınaqlarda "P2 hazırkı" adı ilə yazılıb.
+
+| Sual                                                 | İndi                                                     | Variant                                      |
+| ---------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| Ödənilmiş sənədin ayı dəyişdirilir                   | Keçir; ödəniş tarixcə növbəti ödənilməmiş aya düşə bilər | Hansı aya düşəcəyini göstərib təsdiq istəmək |
+| Açılış debeti (işçinin köhnə borcu, Dt 533 / Kt 343) | Ödəniş kimi ləğvi bloklayır                              | Ayrıca göstərmək, bloklamamaq                |
+| Əl ilə Dt 533 / Kt 244                               | Ödəniş kimi ləğvi bloklayır                              | Ayrıca hesablaşma saymaq                     |
+| Əl ilə Dt 244 / Kt 533                               | Artıq ödənişi 533-də bağlayır, borc 244-də qalır         | 244-dəki borcu sənəddə də göstərmək          |
+
+**Mühasib yoxlasın:** artıq ödənişin maaşdan tutulması üçün işçinin razılığı, müddət və hədd; bağlı və ya bəyannaməsi verilmiş ayda düzəliş dövrü açıb dəqiqləşdirilmiş hesabatla, yoxsa cari ayda aparılsın.
