@@ -6,6 +6,8 @@ module.exports = {
   appId: 'az.meyar.sinaq',
   productName: 'Meyar Sinaq',
   artifactName: 'Meyar-Sinaq-Setup-${version}.${ext}',
+  // Apart from the ordinary installer, so the two are never mixed up or published together.
+  directories: { output: 'release/sinaq' },
   extraMetadata: {
     name: 'meyar-sinaq',
     productName: 'Meyar Sinaq',
