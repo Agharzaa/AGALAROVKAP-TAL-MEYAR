@@ -14,6 +14,7 @@ import type {
   Catalog,
   InvoiceSummary,
   PayrollDocumentDetail,
+  PayrollFillLine,
   StatementView,
   TrialBalance,
 } from '../../src/contracts/queries';
@@ -3519,6 +3520,104 @@ test('P2: the payment undone while the window is open — the old confirmation s
     h.close();
   }
 });
+
+for (const told of [true, false])
+  test(`P8: a payroll corrected elsewhere is not overwritten from the open window (${told ? 'told' : 'not told'} of the change)`, async () => {
+    const h = harness();
+    const s = seed(h);
+    const catalog = h.ledger.query({ type: 'catalog', companyId: s.companyId }) as Catalog;
+    const group = catalog.items.find((i) => i.role === 'defaultProductGroup')!.id;
+    for (const name of ['Birinci İşçi', 'İkinci İşçi'])
+      h.run({
+        type: 'employee.save',
+        companyId: s.companyId,
+        name,
+        hired: '2026-01-12',
+        salary: '1000',
+        expenseAccount: '701',
+        expenseSk: [group, ''],
+        archived: false,
+      } as never);
+    const lines = h.ledger.query({
+      type: 'payrollFill',
+      companyId: s.companyId,
+      month: '2026-04',
+    }) as PayrollFillLine[];
+    const doc = h.run({
+      type: 'payroll.save',
+      companyId: s.companyId,
+      month: '2026-04',
+      lines,
+    } as never);
+    const saved = () => {
+      const d = h.ledger.query({
+        type: 'payrollDocument',
+        companyId: s.companyId,
+        id: doc.id,
+      }) as PayrollDocumentDetail;
+      return [d.version, ...d.lines.map((l) => l.salary)];
+    };
+    const salary = (line: number) =>
+      within(pane()).getByLabelText(`Sətir ${line}: əmək haqqı`) as HTMLInputElement;
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('navigation', { name: 'Əsas menyu' });
+      await user.click(screen.getByRole('button', { name: 'Əmək haqqı' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Əmək haqqının hesablanması' }));
+      await user.dblClick(await within(pane()).findByText('ƏH-000001'));
+      await within(pane()).findByLabelText('Sətir 2: əmək haqqı');
+      await user.clear(salary(2));
+      await user.type(salary(2), '1300');
+      // The first window's correction: 1 200.00 for the first employee.
+      const first = {
+        type: 'payroll.save',
+        companyId: s.companyId,
+        month: '2026-04',
+        id: doc.id,
+        version: 1,
+        lines: lines.map((l, i) => (i === 0 ? { ...l, salary: '1200' } : l)),
+      } as never;
+      if (told) {
+        const { api } = await import('../../src/renderer/api');
+        await act(async () => {
+          await api.command(first, 'first-window');
+        });
+        await within(pane()).findByRole('button', { name: 'Yenidən yüklə' });
+      } else h.run(first);
+      // Saving what was typed over the older document is refused, however often it is tried.
+      for (let i = 0; i < 2; i += 1) {
+        await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+        await within(pane()).findByText(/başqa pəncərədə və ya başqa istifadəçi/);
+        await within(pane()).findByRole('button', { name: 'Yenidən yüklə' });
+        assert.deepEqual(saved(), [2, '1200.00', '1000.00']);
+        assert.deepEqual([salary(1).value, salary(2).value], ['1000.00', '1300'], 'kept as typed');
+      }
+      await user.click(within(pane()).getByRole('button', { name: 'Yenidən yüklə' }));
+      await waitFor(() =>
+        assert.deepEqual([salary(1).value, salary(2).value], ['1200.00', '1000.00']),
+      );
+      assert.ok(!within(pane()).queryByRole('button', { name: 'Yenidən yüklə' }));
+      assert.ok(!within(pane()).queryByText(/başqa pəncərədə/));
+      await user.clear(salary(2));
+      await user.type(salary(2), '1300');
+      await user.click(within(pane()).getByRole('button', { name: 'Düzəlişi uçota al' }));
+      await within(pane()).findByText(/Düzəliş uçota alındı/);
+      assert.deepEqual(saved(), [3, '1200.00', '1300.00']);
+      assert.ok(!within(pane()).queryByRole('button', { name: 'Yenidən yüklə' }));
+      // Nothing typed: the window simply follows the document.
+      if (told) {
+        const { api } = await import('../../src/renderer/api');
+        await act(async () => {
+          await api.command({ ...(first as object), version: 3 } as never, 'first-window-again');
+        });
+        await waitFor(() => assert.equal(salary(2).value, '1000.00'));
+        assert.ok(!within(pane()).queryByRole('button', { name: 'Yenidən yüklə' }));
+      }
+    } finally {
+      h.close();
+    }
+  });
 
 test('stage 9c: tax depreciation by category; the year’s rates are changed in the parameters', async () => {
   const h = harness();

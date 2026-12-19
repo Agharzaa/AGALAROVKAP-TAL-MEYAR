@@ -280,6 +280,8 @@ export function PayrollEditor({ id }: { id?: string }) {
   const [form, setForm] = useState<Form | null>(null);
   const baseline = useRef('');
   const resync = useRef(false);
+  /** The version the fields came from: a newer one is never joined with older fields (P8). */
+  const [base, setBase] = useState<number | null>(null);
   const m = useMutation();
   const [message, setMessage] = useState('');
   const [fillError, setFillError] = useState('');
@@ -318,6 +320,7 @@ export function PayrollEditor({ id }: { id?: string }) {
     if (doc) {
       const initial = fromDetail(doc);
       baseline.current = snapshot(initial);
+      setBase(doc.version);
       setForm(initial);
       return;
     }
@@ -333,15 +336,24 @@ export function PayrollEditor({ id }: { id?: string }) {
     void fill(initial.month, initial);
   }, [doc, form, id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!doc || !resync.current) return;
+    if (!doc) return;
+    // Corrected elsewhere: the window follows the document only while nothing is typed in it.
+    const untouched = !!form && doc.version !== base && snapshot(form) === baseline.current;
+    if (!resync.current && !untouched) return;
     resync.current = false;
     const next = fromDetail(doc);
     baseline.current = snapshot(next);
+    setBase(doc.version);
     setForm(next);
   }, [doc]); // eslint-disable-line react-hooks/exhaustive-deps
   // Paid in another window meanwhile: take the new amounts, so that they can be confirmed.
   useEffect(() => {
     if (m.error?.field === 'overpaid') detail.reload();
+    // Corrected elsewhere without word of it: the new version is fetched, the fields stay.
+    if (m.error?.code === 'stale') {
+      setOver(null);
+      detail.reload();
+    }
   }, [m.error]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = !!form && snapshot(form) !== baseline.current;
   useEffect(() => ws.setDirty(win.id, dirty), [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -362,6 +374,7 @@ export function PayrollEditor({ id }: { id?: string }) {
   }, [form?.month, sets.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locked = doc?.status === 'cancelled';
+  const outdated = !!doc && base !== null && doc.version !== base && !m.busy;
   const overpaidNow = (d: PayrollDocumentDetail, f: Form) =>
     overpaidBy(
       d,
@@ -394,7 +407,8 @@ export function PayrollEditor({ id }: { id?: string }) {
   async function save(close = false, overpaid?: { reason: string; rows: Overpaid[] }) {
     if (!form || locked || m.busy) return;
     setMessage('');
-    if (doc && !overpaid) {
+    // Over an outdated document nothing is worked out: the ledger refuses it by its version.
+    if (doc && !overpaid && !outdated) {
       const rows = overpaidNow(doc, form);
       if (rows.length) {
         m.clear();
@@ -410,7 +424,7 @@ export function PayrollEditor({ id }: { id?: string }) {
       number: form.number,
       memo: form.memo,
       lines: form.lines.map(toInput),
-      ...(id && doc ? { id, version: doc.version } : {}),
+      ...(id && doc ? { id, version: base ?? doc.version } : {}),
       ...(overpaid
         ? {
             overpaid: {
@@ -422,6 +436,7 @@ export function PayrollEditor({ id }: { id?: string }) {
     });
     if (!r) return;
     setOver(null);
+    if (r.version !== undefined) setBase(r.version);
     if (close) {
       ws.discard(win.id);
       return;
@@ -542,7 +557,7 @@ export function PayrollEditor({ id }: { id?: string }) {
   return (
     <ModuleFrame
       title={viewTitle(win.view, win.label)}
-      hint={doc ? `Versiya ${doc.version}` : 'Saxlanmayıb'}
+      hint={doc ? `Versiya ${base ?? doc.version}` : 'Saxlanmayıb'}
       status={doc ? doc.status : 'draft'}
       actions={
         <>
@@ -600,6 +615,25 @@ export function PayrollEditor({ id }: { id?: string }) {
               Uçotdan sonra dəyişən məzuniyyət, xəstəlik vərəqəsi, tabel, təqvim və ya işə qəbul /
               çıxma tarixi: {doc.stale.join(', ')}. "İşçilərə görə doldur" və düzəlişi uçota alın —
               o vaxtadək ay bağlanmır.
+            </Notice>
+          )}
+          {outdated && (
+            <Notice kind="warning">
+              Bu sənəd başqa yerdə dəyişdirilib (versiya {doc.version}). Yazdıqlarınız ekranda
+              qalır, amma köhnə versiya üzərindən uçota alınmır. Yenidən yükləsəniz, sənədin son
+              halı açılır və yazdıqlarınız silinir.{' '}
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  m.clear();
+                  setMessage('');
+                  resync.current = true;
+                  detail.reload();
+                }}
+              >
+                Yenidən yüklə
+              </button>
             </Notice>
           )}
           {doc?.paid.some((x) => x.excess !== '0.00') && (
@@ -976,10 +1010,11 @@ export function PayrollEditor({ id }: { id?: string }) {
               type: 'payroll.cancel',
               companyId: win.companyId,
               id: doc.id,
-              version: doc.version,
+              version: base ?? doc.version,
               reason,
             });
             if (r) {
+              if (r.version !== undefined) setBase(r.version);
               setCancel(false);
               setMessage('Sənəd ləğv edildi: yazılışları storno edildi.');
               resync.current = true;
