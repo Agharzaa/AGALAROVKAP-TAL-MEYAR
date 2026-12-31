@@ -42,7 +42,7 @@ export function fixture(
   const query = <T>(q: object) => ledger.query(q) as T;
   const companyId = exec({
     type: 'company.create',
-    name: 'Agalarov Kapital MMC',
+    name: 'Nümunə Kapital MMC',
     taxId: '1234567890',
     vatPayer: true,
   }).id;

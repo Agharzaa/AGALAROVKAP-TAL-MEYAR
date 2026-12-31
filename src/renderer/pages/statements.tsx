@@ -48,7 +48,7 @@ function summary(l: StatementLineView): string {
   if (p.rule) return `Qayda: ${p.rule.name}${l.manualOnly ? ' (yalnız təklif)' : ''}`;
   if (p.budgetCode && p.account) return `Büdcə kodu ${p.budgetCode}`;
   if (p.newPartner) return `Yeni kontragent, VÖEN ${p.newPartner.taxId}`;
-  // "VÖEN üzrə tanındı: Gilan Tekstil MMC." → the partner's name says it all.
+  // "VÖEN üzrə tanındı: Nümunə Tekstil MMC." → the partner's name says it all.
   const known = /tanındı: ([^.]+)/.exec(p.reason)?.[1];
   if (known) return known;
   const first = p.reason.split(/(?<=[.:—])\s/)[0] ?? '';

@@ -24,7 +24,7 @@ const at = (f: F, key: string, year = '2026') => figures(declaration(f, 'balance
  * 35 000, interest 1 000 — all of 2026, the company's first year in Meyar.
  */
 export function example(f: F) {
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const dealer = f.partner('Avto MMC', '1700000011');
   const office = f.partner('Ofis Xidmət MMC', '1700000012');
@@ -33,7 +33,7 @@ export function example(f: F) {
   const cd = f.contract(dealer, 'A-1', 'purchase');
   const co = f.contract(office, 'O-1', 'purchase');
   const cs = f.contract(customer, 'S-1', 'sale');
-  const bank = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890');
+  const bank = f.bankAccount(kapital, 'AZ12TEST00000000001234567890');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const B = f.bankLine;
   f.bank('in', '2026-01-15', bank, [B('301', [founder, capital], '10000')]);
@@ -141,7 +141,7 @@ test('F1: the §8 example — the balance sheet to the penny after the December 
   assert.equal(line('b:11').account, '');
   assert.match(
     v.title,
-    /Agalarov Kapital MMC · VÖEN 1234567890 · Maliyyə vəziyyəti haqqında hesabat · 31 dekabr 2026/,
+    /Nümunə Kapital MMC · VÖEN 1234567890 · Maliyyə vəziyyəti haqqında hesabat · 31 dekabr 2026/,
   );
   // Checks: all zero after the closing, nothing to warn about but the empty year before.
   assert.deepEqual(
@@ -445,7 +445,7 @@ test('F6: the cash flow (direct method) — the §8 example by activity; the tru
 
 test('F6: the revaluation of a currency account is the effect of exchange rates', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const rates = (date: string, rate: string) =>
@@ -458,7 +458,7 @@ test('F6: the revaluation of a currency account is the effect of exchange rates'
     });
   rates('2026-09-01', '1.7');
   rates('2026-09-30', '1.71');
-  const usd = f.bankAccount(kapital, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const usd = f.bankAccount(kapital, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   f.bank('in', '2026-09-01', usd, [f.bankLine('301', [founder, capital], '1000')]);
   close(f, '2026-09');
   const v = declaration(f, 'cashFlowStatement', '2026');

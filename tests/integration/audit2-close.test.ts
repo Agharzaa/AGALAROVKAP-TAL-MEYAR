@@ -38,7 +38,7 @@ const balance = (f: F, account: string, date = '2026-12-31') =>
 
 test('D1: profit tax — a hand entry on 901 reversed by a counter entry is taken as booked tax', (t) => {
   const f = fixture(t, ':memory:', '2027-01-15');
-  const customer = f.partner('Bərk Yük MMC', '1700000101');
+  const customer = f.partner('Sınaq Yük MMC', '1700000101');
   const cs = f.contract(customer, 'S-77', 'sale');
   const service = f.item('incomeType', 'Xidmət satışı');
   const fees = f.item('expenseItem', 'Bank xidmətləri');
@@ -112,7 +112,7 @@ test('D2: profit tax — book depreciation routed through 202 → 701 is deducte
 
 test('OK: cancelling December and closing it again gives the same books', (t) => {
   const f = fixture(t, ':memory:', '2027-01-15');
-  const customer = f.partner('Qərb Logistika MMC', '1700000121');
+  const customer = f.partner('Sınaq Logistika MMC', '1700000121');
   const cs = f.contract(customer, 'S-5', 'sale');
   const service = f.item('incomeType', 'Xidmət satışı');
   const fees = f.item('expenseItem', 'Bank xidmətləri');

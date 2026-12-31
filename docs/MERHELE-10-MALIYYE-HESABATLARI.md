@@ -18,7 +18,7 @@ Maliyyə Nazirliyinin Kollegiyasının 30.01.2017-ci il tarixli **Q-01** nömrə
 
 **Əsas müşahidə:** formanın maddə nömrələri hesab planının **iki rəqəmli qruplarıdır** (10 — qeyri-maddi aktivlər = 101–109 hesabları; 22 — pul vəsaitləri = 221–224; 34 — bölüşdürülməmiş mənfəət = 341–344; 52 — vergi öhdəlikləri = 521–522 …). M/Z formasında isə sətirlər hesab qrupları ilə adlanır: "60", "61 və 73", "63 və 75", "90", "341". Ona görə Meyar-ın hesabatı formanın sətirlərini **hesab kodunun ilk iki rəqəmi** ilə doldurur; qrup → sətir qaydası mənbənin özündədir. Mənbənin birbaşa demədiyi yalnız üç şeydir: aktiv-passiv hesabların açılması (§5.1), pul hərəkətinin sətirlərə bölgüsü (§5.3) və kapitalda dəyişikliklərin sətirləri (§5.4) — bunlar Meyar-ın qaydasıdır, mühasib təsdiq edir.
 
-KOS üçün MHBS (IFRS for SMEs) ayrıca forma vermir: Q-01-in formaları həm MHBS, həm Milli Standartlar üçün eynidir. MG Transport MMC üçün Q-01 forması götürülür.
+KOS üçün MHBS (IFRS for SMEs) ayrıca forma vermir: Q-01-in formaları həm MHBS, həm Milli Standartlar üçün eynidir. Nümunə Daşıma MMC üçün Q-01 forması götürülür.
 
 ## 1. Məqsəd və sərhəd
 
@@ -40,7 +40,7 @@ KOS üçün MHBS (IFRS for SMEs) ayrıca forma vermir: Q-01-in formaları həm M
 | M/Z-nin "xərclərin xarakteri üzrə" variantı və onun məlumat cədvəli             | Xərc maddəsinin xarakteri (material, işçi heyəti, amortizasiya) kitabçada yoxdur — §11 sual 3                                 |
 | Pul hərəkətinin dolayı metodu                                                   | Birbaşa metod Meyar-ın bank / kassa uçotundan dəqiq çıxır; dolayı — sonra                                                     |
 | E-uçot (e-accounting) portalına elektron göndərmə                               | Formatı (XML / Excel şablonu) açıq mənbədə yoxlanmadı; rəqəmlər forma maddələri ilə, Excel — mühasib köçürür (mərhələ 9 kimi) |
-| Konsolidasiya, qeyri-nəzarət payları, digər məcmu gəlir                         | MG Transport tək şirkətdir; sətirlər formada var, Meyar-da 0                                                                  |
+| Konsolidasiya, qeyri-nəzarət payları, digər məcmu gəlir                         | Nümunə Daşıma tək şirkətdir; sətirlər formada var, Meyar-da 0                                                                 |
 | Təxirə salınmış vergi (MHBS 12)                                                 | Mərhələ 9 kimi — sonra; 16 / 42 maddələri hesab olsa göstərilir                                                               |
 | Qısa / uzunmüddətli hissəyə yenidən təsnif (uzunmüddətli kreditin cari hissəsi) | Hesab necə yazılıbsa (401 → 40, 501 → 50); yenidən təsnif mühasibin əl ilə yazılışıdır                                        |
 | Hesabatın saxlanması (imzalanmış versiya)                                       | Rəqəmlər hər dəfə uçotdan hesablanır; bağlı il dəyişmir                                                                       |

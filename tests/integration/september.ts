@@ -7,28 +7,28 @@ import type { fixture } from './fixture.js';
  * the invoice and an advance (543.01), a bank fee and the cost of goods sold.
  */
 export function september(f: ReturnType<typeof fixture>) {
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const pasha = f.partner('PAŞA Bank ASC', '1700767721');
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const pasha = f.partner('PAŞA Bank ASC', '9900000022');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const supplier = f.partner('Təchizat ASC', '1700000002');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const bankK = f.bankAccount(
     kapital,
-    'AZ12AIIB38060019441234567890',
+    'AZ12TEST00000000001234567890',
     '223.01',
     'AZN',
     'Kapital Bank AZN',
   );
   const bankP = f.bankAccount(
     pasha,
-    'AZ55PAHA40060AZNHC0101091203',
+    'AZ55TEST00000AZNTT0000000003',
     '223.01',
     'AZN',
     'PAŞA Bank AZN',
   );
   const deposit = f.bankAccount(
     kapital,
-    'AZ77AIIB38060019449999999999',
+    'AZ77TEST00000000009999999999',
     '224.04',
     'AZN',
     'ƏDV depozit',

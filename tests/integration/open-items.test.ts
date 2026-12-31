@@ -41,8 +41,8 @@ test('stage 9 audit Q4: VM 175 — sales outside VAT with purchase VAT are flagg
 
 test('stage 10 audit Q1, Q3: dividends are 534 / 344 only; a manual exchange difference is the FX effect', (t) => {
   const f = fixture(t, ':memory:', '2027-01-15');
-  const bankPartner = f.partner('Kapital Bank', '9900003611');
-  const bank = f.bankAccount(bankPartner, 'AZ12AIIB38060019441234567890');
+  const bankPartner = f.partner('Kapital Bank', '9900000011');
+  const bank = f.bankAccount(bankPartner, 'AZ12TEST00000000001234567890');
   const fxIncome = f.item('incomeType', 'Məzənnə fərqi');
   const B = f.bankLine;
   f.bank('in', '2026-03-01', bank, [B('611', [fxIncome], '5000')]);
@@ -71,7 +71,7 @@ test('stage 10 audit Q1, Q3: dividends are 534 / 344 only; a manual exchange dif
 
 test('account card as 1C: a corrected document shows its current movements only, analytics apart', (t) => {
   const f = fixture(t);
-  const supplier = f.partner('TURAN MMC', '1700000002');
+  const supplier = f.partner('NÜMUNƏ MMC', '1700000002');
   const pc = f.contract(supplier, 'Əsas', 'purchase');
   const service = f.product('İcarə', 'ay', 'service');
   const item = f.item('expenseItem', 'Rabitə');
@@ -101,18 +101,18 @@ test('account card as 1C: a corrected document shows its current movements only,
   assert.equal(l.document, `Alış qaiməsi ${inv.number}`);
   assert.deepEqual([l.dtAccount, l.ktAccount], ['721', '531.01']);
   assert.deepEqual(l.dtAnalytics, ['Rabitə']);
-  assert.equal(l.ktAnalytics[0], 'TURAN MMC');
+  assert.equal(l.ktAnalytics[0], 'NÜMUNƏ MMC');
   assert.equal(l.ktAnalytics.length, 3);
 });
 
 test('account card by levels: partner → contract → invoice → the documents, one row a document', (t) => {
   const f = fixture(t);
-  const supplier = f.partner('TURAN MMC', '1700000002');
+  const supplier = f.partner('NÜMUNƏ MMC', '1700000002');
   const pc = f.contract(supplier, 'Əsas', 'purchase');
   const service = f.product('İcarə', 'ay', 'service');
   const item = f.item('expenseItem', 'Rabitə');
-  const bankPartner = f.partner('Kapital Bank', '9900003611');
-  const bank = f.bankAccount(bankPartner, 'AZ12AIIB38060019441234567890');
+  const bankPartner = f.partner('Kapital Bank', '9900000011');
+  const bank = f.bankAccount(bankPartner, 'AZ12TEST00000000001234567890');
   f.invoice('purchase', '2026-09-20', supplier, pc, [
     { productId: service, price: '50', expenseItemId: item },
   ]);
@@ -123,10 +123,10 @@ test('account card by levels: partner → contract → invoice → the documents
   const card = f.card('531.01', '2026-10-01', '2026-10-31');
   const row = (pred: (n: (typeof card.tree)[number]) => boolean) => card.tree.find(pred)!;
   const partner = row((n) => n.level === 0);
-  // The first level: TURAN with its saldo (59 owed before, 118 bought, 100 paid → 77 owed).
+  // The first level: NÜMUNƏ with its saldo (59 owed before, 118 bought, 100 paid → 77 owed).
   assert.deepEqual(
     [partner.label, partner.opening, partner.debit, partner.credit, partner.closing],
-    ['TURAN MMC', '-59.00', '100.00', '118.00', '-77.00'],
+    ['NÜMUNƏ MMC', '-59.00', '100.00', '118.00', '-77.00'],
   );
   assert.equal(row((n) => n.level === 1).parent, partner.key);
   // The invoice of October: one row for the invoice (100 + 18 VAT, no 721 / 241 rows) and the

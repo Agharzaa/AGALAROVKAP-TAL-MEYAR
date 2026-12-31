@@ -20,13 +20,13 @@ const figures = (v: DeclarationView, key: string) => {
 
 /** A company with 100 000 in the bank, a truck bought for 50 000 and in service from 01.03.2026. */
 function truck(f: F) {
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const dealer = f.partner('Avto MMC', '1700000011');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const cd = f.contract(dealer, 'A-1', 'purchase');
   const cs = f.contract(customer, 'S-1', 'sale');
-  const bank = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890');
+  const bank = f.bankAccount(kapital, 'AZ12TEST00000000001234567890');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   f.bank('in', '2026-01-15', bank, [f.bankLine('301', [founder, capital], '100000')]);
   const product = f.product('Mercedes Actros', 'ədəd', 'asset');

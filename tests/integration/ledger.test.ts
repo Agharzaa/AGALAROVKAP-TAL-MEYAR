@@ -300,24 +300,24 @@ test('subkonto values are checked against the catalogs', (t) => {
 
 test('catalog rules: VÖEN, IBAN, contract numbers, bank account binding', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  assert.throws(() => f.partner('Kapital 2', '9900003611'), /artıq var: Kapital Bank ASC/);
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  assert.throws(() => f.partner('Kapital 2', '9900000011'), /artıq var: Kapital Bank ASC/);
   assert.throws(() => f.partner('Adsız MMC', ''), /VÖEN yazılmalıdır/);
-  assert.throws(() => f.bankAccount(bank, 'AZ12AIIB3806'), /IBAN/);
+  assert.throws(() => f.bankAccount(bank, 'AZ12TEST0000'), /IBAN/);
   assert.throws(
-    () => f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.02', 'AZN'),
+    () => f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.02', 'AZN'),
     /manat hesabı/,
   );
   assert.throws(
-    () => f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'USD'),
+    () => f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'USD'),
     /223\.02/,
   );
   assert.throws(
-    () => f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '211.01', 'AZN'),
+    () => f.bankAccount(bank, 'AZ12TEST00000000001234567890', '211.01', 'AZN'),
     /Bank hesabı" subkontosu yoxdur/,
   );
-  f.bankAccount(bank, 'AZ12 AIIB 3806 0019 4412 3456 7890');
-  assert.throws(() => f.bankAccount(bank, 'AZ12AIIB38060019441234567890'), /artıq mövcuddur/);
+  f.bankAccount(bank, 'AZ12 TEST 0000 0000 0012 3456 7890');
+  assert.throws(() => f.bankAccount(bank, 'AZ12TEST00000000001234567890'), /artıq mövcuddur/);
   const p = f.partner('Alıcı MMC', '1700000001');
   f.contract(p, '7', 'sale');
   assert.throws(() => f.contract(p, ' 7 ', 'purchase'), /artıq var/);
@@ -325,9 +325,9 @@ test('catalog rules: VÖEN, IBAN, contract numbers, bank account binding', (t) =
 
 test('currency bank account: USD amounts travel next to AZN', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
   const buyer = f.partner('Foreign LLC', '', 'foreign');
-  const usd = f.bankAccount(bank, 'AZ10AIIB38060019840000000001', '223.02', 'USD', 'Kapital USD');
+  const usd = f.bankAccount(bank, 'AZ10TEST00000000000000000001', '223.02', 'USD', 'Kapital USD');
   const c = f.contract(buyer, 'EX-1', 'sale', 'USD');
   f.operation('2026-09-10', [
     f.line('223.02', [usd], '543.02', [buyer, c, ''], '1700', {
@@ -510,9 +510,9 @@ test('a file database survives reopen and refuses a newer schema', (t) => {
 
 test('a used contract keeps its currency; archived accounts keep their history in the card', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
   const buyer = f.partner('Foreign LLC', '', 'foreign');
-  const usd = f.bankAccount(bank, 'AZ10AIIB38060019840000000001', '223.02', 'USD');
+  const usd = f.bankAccount(bank, 'AZ10TEST00000000000000000001', '223.02', 'USD');
   const c = f.contract(buyer, 'EX-1', 'sale', 'USD');
   f.operation('2026-09-10', [
     f.line('223.02', [usd], '543.02', [buyer, c, ''], '1700', {

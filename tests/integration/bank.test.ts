@@ -46,13 +46,13 @@ const cancel = (f: F, id: string) =>
  * matched to the invoices by the documents themselves.
  */
 function september(f: F) {
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const supplier = f.partner('Təchizat ASC', '1700000002');
   const customer = f.partner('Alıcı MMC', '1700000001');
-  const bankK = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
-  const bankP = f.bankAccount(kapital, 'AZ55PAHA40060AZNHC0101091203', '223.01', 'AZN', 'PAŞA');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bankK = f.bankAccount(kapital, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
+  const bankP = f.bankAccount(kapital, 'AZ55TEST00000AZNTT0000000003', '223.01', 'AZN', 'PAŞA');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const c12 = f.contract(supplier, '12', 'purchase');
   const c7 = f.contract(customer, '7', 'sale');
   const paper = f.product('Kağız A4', 'qutu');
@@ -213,8 +213,8 @@ test('October: the next invoice offsets the advances of both bank documents', (t
 
 test('B4: one payment, two lines — loan principal and interest', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const loan = f.contract(bank, 'K-1', 'loan');
   f.bank('in', '2026-09-01', acc, [f.bankLine('501', [bank, loan], '10000')]);
   const pay = f.bank('out', '2026-09-30', acc, [
@@ -233,9 +233,9 @@ test('B4: one payment, two lines — loan principal and interest', (t) => {
 
 test('B5: own accounts — out through 222.01, in from it; 222.01 closes at zero', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const a = f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'A');
-  const b = f.bankAccount(bank, 'AZ55PAHA40060AZNHC0101091203', '223.01', 'AZN', 'B');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const a = f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'A');
+  const b = f.bankAccount(bank, 'AZ55TEST00000AZNTT0000000003', '223.01', 'AZN', 'B');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   f.bank('in', '2026-09-01', a, [f.bankLine('301', [founder, capital], '1000')]);
@@ -251,8 +251,8 @@ test('B5: own accounts — out through 222.01, in from it; 222.01 closes at zero
 
 test('B6: currency account — USD receipts matched in dollars, advance in dollars', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const usd = f.bankAccount(bank, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const usd = f.bankAccount(bank, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   const customer = f.partner('Foreign Ltd', '', 'foreign');
   const c = f.contract(customer, 'EXP-1', 'sale', 'USD');
   const service = f.product('Konsaltinq', 'saat', 'service');
@@ -296,8 +296,8 @@ test('B6: currency account — USD receipts matched in dollars, advance in dolla
 
 test('B7: an advance already used by an invoice is not taken back', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const c = f.contract(customer, '1', 'sale');
   const service = f.product('Xidmət', 'ay', 'service');
@@ -341,8 +341,8 @@ test('B7: an advance already used by an invoice is not taken back', (t) => {
 
 test('correction re-matches without counting itself; unchanged save keeps the version', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const c = f.contract(customer, '1', 'sale');
   const service = f.product('Xidmət', 'ay', 'service');
@@ -399,8 +399,8 @@ test('correction re-matches without counting itself; unchanged save keeps the ve
 
 test('B8 and checks: closed period, wrong lines, archived bank account', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const fees = f.item('expenseItem', 'Bank xidmətləri');
   const r = f.bank('out', '2026-09-10', acc, [f.bankLine('721', [fees], '3')]);
   f.exec({ type: 'period.close', companyId: f.companyId, through: '2026-09-30', reason: '' });
@@ -428,7 +428,7 @@ test('B8 and checks: closed period, wrong lines, archived bank account', (t) => 
     id: acc,
     version: 1,
     bankId: bank,
-    iban: 'AZ12AIIB38060019441234567890',
+    iban: 'AZ12TEST00000000001234567890',
     currency: 'AZN',
     account: '223.01',
     name: '',
@@ -439,8 +439,8 @@ test('B8 and checks: closed period, wrong lines, archived bank account', (t) => 
 
 test('currency exchange: AZN account to a currency counter account needs the currency amount', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const azn = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const azn = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const sell = f.contract(bank, 'FX-1', 'other', 'USD');
   const line = f.bankLine('222.04', [bank, sell, ''], '1700');
   assert.throws(() => f.bank('in', '2026-09-01', azn, [line]), /USD məbləğini yazın/);
@@ -477,9 +477,9 @@ test('B3: September — both payments pair by themselves and pass 18/118; no sig
 });
 
 function customerSetup(f: F) {
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const main = f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Cari');
-  const deposit = f.bankAccount(bank, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const main = f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Cari');
+  const deposit = f.bankAccount(bank, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const c = f.contract(customer, '7', 'sale');
   const L = (amount: string) => [f.bankLine('211.01', [customer, c], amount)];
@@ -573,9 +573,9 @@ test('B3: a pair across a closed period can still be undone when its open half i
 
 test('B5: money left in 222.01 between own accounts is a signal until it arrives', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const a = f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'A');
-  const b = f.bankAccount(bank, 'AZ55PAHA40060AZNHC0101091203', '223.01', 'AZN', 'B');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const a = f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'A');
+  const b = f.bankAccount(bank, 'AZ55TEST00000AZNTT0000000003', '223.01', 'AZN', 'B');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   f.bank('in', '2026-09-01', a, [f.bankLine('301', [founder, capital], '1000')]);
@@ -589,8 +589,8 @@ test('B5: money left in 222.01 between own accounts is a signal until it arrives
 
 test('audit: an advance used by an invoice cannot be moved past that invoice', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const c = f.contract(customer, '1', 'sale');
   const service = f.product('Xidmət', 'ay', 'service');
@@ -622,8 +622,8 @@ test('audit: an advance used by an invoice cannot be moved past that invoice', (
 
 test('audit: an invoice already paid is not cancelled or cut below what was paid', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const c = f.contract(customer, '1', 'sale');
   const service = f.product('Xidmət', 'ay', 'service');
@@ -667,8 +667,8 @@ test('audit: an invoice already paid is not cancelled or cut below what was paid
 
 test('audit: an individual pays the whole invoice, VAT included, to the current account', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const service = f.product('Xidmət', 'ay', 'service');
   const pay = (kind: 'individual' | 'foreign' | 'legal', taxId: string) => {
     const p = f.partner(`Alıcı ${kind}`, taxId, kind);
@@ -688,8 +688,8 @@ test('audit: an individual pays the whole invoice, VAT included, to the current 
 
 test('audit: settling an invoice that is already paid is saved with a warning', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const c = f.contract(customer, '1', 'sale');
   const service = f.product('Xidmət', 'ay', 'service');

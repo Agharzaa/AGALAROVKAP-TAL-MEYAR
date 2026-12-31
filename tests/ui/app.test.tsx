@@ -60,14 +60,14 @@ function seed(h: ReturnType<typeof harness>) {
   }).id;
   const p = (name: string, taxId: string, kind = 'legal') =>
     h.run({ type: 'partner.save', companyId, name, taxId, kind, note: '', archived: false }).id;
-  const bank = p('Kapital Bank ASC', '9900003611');
-  const founder = p('Ağarza Ağalarov', '', 'individual');
+  const bank = p('Kapital Bank ASC', '9900000011');
+  const founder = p('Sınaq Təsisçi', '', 'individual');
   const customer = p('Alıcı MMC', '1700000001');
   const bankAccount = h.run({
     type: 'bankAccount.save',
     companyId,
     bankId: bank,
-    iban: 'AZ12AIIB38060019441234567890',
+    iban: 'AZ12TEST00000000001234567890',
     currency: 'AZN',
     account: '223.01',
     name: 'Kapital Bank AZN',
@@ -127,7 +127,7 @@ test('manual operation: accounts and subkonto by keyboard, posting, storno on ed
     await pick('Sətir 1 debet hesabı', '223.01');
     await pick('Sətir 1 debet 223.01 · Bank hesabı', 'Kapital');
     await pick('Sətir 1 kredit hesabı', '301');
-    await pick('Sətir 1 kredit 301 · Kontragent', 'Ağarza');
+    await pick('Sətir 1 kredit 301 · Kontragent', 'Sınaq Təsisçi');
     await pick('Sətir 1 kredit 301 · Kapitalda dəyişiklik növü', 'qoyuluş');
     await user.type(editor.getByRole('textbox', { name: 'Sətir 1 məbləğ' }), '30000');
     await user.click(editor.getByRole('button', { name: 'Sətir əlavə et' }));
@@ -523,13 +523,10 @@ test('cash order: template, keyboard entry, posting, cash book, a payment beyond
       (editor.getByRole('textbox', { name: 'Əsas' }) as HTMLInputElement).value,
       'Nizamnamə kapitalına qoyuluş',
     );
-    await pick('Sətir 1 301 · Kontragent', 'Ağarza');
+    await pick('Sətir 1 301 · Kontragent', 'Sınaq Təsisçi');
     await pick('Sətir 1 301 · Kapitalda dəyişiklik növü', 'qoyuluş');
     await user.type(editor.getByRole('textbox', { name: 'Sətir 1 məbləğ' }), '250');
-    await user.type(
-      editor.getByRole('textbox', { name: 'Kimdən qəbul edilib' }),
-      'Ağarza Ağalarov',
-    );
+    await user.type(editor.getByRole('textbox', { name: 'Kimdən qəbul edilib' }), 'Sınaq Təsisçi');
     await user.keyboard('{Control>}s{/Control}');
     await editor.findByText(/Order KMO-000001 uçota alındı/);
     const postings = await editor.findByRole('region', { name: 'Yazılışlar' });
@@ -616,7 +613,7 @@ test('revaluation: missing month-end rate loaded from AMB, the difference posted
     type: 'bankAccount.save',
     companyId: s.companyId,
     bankId: s.bank,
-    iban: 'AZ12AIIB38060019449999999901',
+    iban: 'AZ12TEST00000000009999999901',
     currency: 'USD',
     account: '223.02',
     name: 'Kapital Bank USD',
@@ -682,7 +679,7 @@ test('VAT pair: a signal on İş masası opens the deposit document; unpair and 
     type: 'bankAccount.save',
     companyId: s.companyId,
     bankId: s.bank,
-    iban: 'AZ77AIIB38060019449999999999',
+    iban: 'AZ77TEST00000000009999999999',
     currency: 'AZN',
     account: '224.04',
     name: 'ƏDV depoziti',
@@ -735,7 +732,7 @@ test('bank statement: CSV preview, load, book a row from its prefilled form', as
   const dmy = `05.${String(date.getMonth() + 1).padStart(2, '0')}.${date.getFullYear()}`;
   const csv = [
     'Hesabdan çıxarış',
-    'Hesab;AZ12AIIB38060019441234567890',
+    'Hesab;AZ12TEST00000000001234567890',
     'Əvvələ qalıq;0,00',
     'Tarix;Sənəd №;Qarşı tərəf;VÖEN;Debet;Kredit;Təyinat',
     `${dmy};PT-9;ALICI MMC;1700000001;;250,00;Müqavilə 7 üzrə ödəniş`,
@@ -754,7 +751,7 @@ test('bank statement: CSV preview, load, book a row from its prefilled form', as
       new File([csv], 'cixaris.csv', { type: 'text/csv' }),
     );
     const preview = await page.findByRole('region', { name: 'İlkin baxış' });
-    assert.match(preview.textContent ?? '', /AZ12AIIB38060019441234567890/);
+    assert.match(preview.textContent ?? '', /AZ12TEST00000000001234567890/);
     assert.match(preview.textContent ?? '', /fayl öz-özünə tarazdır/);
     await user.click(within(preview).getByRole('button', { name: 'Yüklə' }));
     await page.findByText(/Yükləndi: yeni 2 sətir/);
@@ -797,7 +794,7 @@ test('rules: save a booking as a rule, switch it to auto, undo an automatic post
     h.run({
       type: 'statement.import',
       companyId: s.companyId,
-      iban: 'AZ12AIIB38060019441234567890',
+      iban: 'AZ12TEST00000000001234567890',
       fileName: `cixaris-${day}.csv`,
       fileHash: String(++n).padStart(64, '0'),
       lines: [
@@ -2740,7 +2737,7 @@ test('2026-10-22: a VAT-inclusive DVX e-qaimə opens as an invoice with "ƏDV da
   const supplier = h.run({
     type: 'partner.save',
     companyId: s.companyId,
-    name: 'Kaan',
+    name: 'Nümunə Yanacaq',
     taxId: '1700000003',
     kind: 'legal',
     note: '',
@@ -2799,11 +2796,11 @@ test('2026-10-22: a VAT-inclusive DVX e-qaimə opens as an invoice with "ƏDV da
         number: 'MT1',
         date: '2026-09-30',
         taxId: '1700000003',
-        name: 'Kaan',
+        name: 'Nümunə Yanacaq',
         status: 'Təsdiqləndi',
-        net: '1091.53',
-        vat: '196.47',
-        base18: '1091.53',
+        net: '594.92',
+        vat: '107.08',
+        base18: '594.92',
       },
     ],
   });
@@ -2818,7 +2815,7 @@ test('2026-10-22: a VAT-inclusive DVX e-qaimə opens as an invoice with "ƏDV da
     const inclusive = await screen.findByRole('checkbox', { name: /ƏDV daxildir/ });
     assert.equal((inclusive as HTMLInputElement).checked, true);
     // The VAT is DVX's to the qəpik: no difference to warn about.
-    await screen.findAllByText(/196,47/);
+    await screen.findAllByText(/107,08/);
   } finally {
     h.close();
   }
@@ -2945,7 +2942,7 @@ test('audit 2026-10-25: an invoice saved other than DVX wrote shows the warning 
   const supplier = h.run({
     type: 'partner.save',
     companyId: s.companyId,
-    name: 'Kaan',
+    name: 'Nümunə Yanacaq',
     taxId: '1700000003',
     kind: 'legal',
     note: '',
@@ -3004,11 +3001,11 @@ test('audit 2026-10-25: an invoice saved other than DVX wrote shows the warning 
         number: 'MT1',
         date: '2026-09-30',
         taxId: '1700000003',
-        name: 'Kaan',
+        name: 'Nümunə Yanacaq',
         status: 'Təsdiqləndi',
-        net: '1091.53',
-        vat: '196.47',
-        base18: '1091.53',
+        net: '594.92',
+        vat: '107.08',
+        base18: '594.92',
       },
     ],
   });
@@ -3042,7 +3039,7 @@ test('stage 8a: the month payroll fills in from the employees, computes as typed
   const driver = h.run({
     type: 'employee.save',
     companyId: s.companyId,
-    name: 'Sürücü Məmmədov',
+    name: 'Sürücü Sınaqov',
     position: 'Sürücü',
     fin: '',
     tabNo: '001',
@@ -3103,7 +3100,7 @@ test('stage 8c: a vacation with the accountant’s average goes to the month pay
   h.run({
     type: 'employee.save',
     companyId: s.companyId,
-    name: 'Sürücü Məmmədov',
+    name: 'Sürücü Sınaqov',
     position: 'Sürücü',
     fin: '',
     tabNo: '001',
@@ -3192,7 +3189,7 @@ test('stage 8d: the timesheet fills itself, a cell typed changes the hours at on
   h.run({
     type: 'employee.save',
     companyId: s.companyId,
-    name: 'Sürücü Məmmədov',
+    name: 'Sürücü Sınaqov',
     position: 'Sürücü',
     fin: '',
     tabNo: '001',
@@ -3227,14 +3224,14 @@ test('stage 8d: the timesheet fills itself, a cell typed changes the hours at on
     await list.findByText('Hələ tabel yoxdur');
     await user.click(list.getByRole('button', { name: 'Tabel' }));
     const grid = within(pane());
-    const hours = await grid.findByLabelText('Sürücü Məmmədov: saat');
+    const hours = await grid.findByLabelText('Sürücü Sınaqov: saat');
     assert.equal(hours.textContent, String(norm));
-    const cell = grid.getByRole('textbox', { name: `Sürücü Məmmədov, ${first + 1}` });
+    const cell = grid.getByRole('textbox', { name: `Sürücü Sınaqov, ${first + 1}` });
     await user.clear(cell);
     await user.type(cell, 'Q');
     await waitFor(() =>
       assert.equal(
-        grid.getByLabelText('Sürücü Məmmədov: saat').textContent,
+        grid.getByLabelText('Sürücü Sınaqov: saat').textContent,
         String(norm - filled.days[first]!.norm),
       ),
     );
@@ -3319,7 +3316,7 @@ test('stage 9b: the muzdlu iş return opens on the quarter, by months; another q
   h.run({
     type: 'employee.save',
     companyId: s.companyId,
-    name: 'Sürücü Məmmədov',
+    name: 'Sürücü Sınaqov',
     position: 'Sürücü',
     fin: '5AAA111',
     tabNo: '001',

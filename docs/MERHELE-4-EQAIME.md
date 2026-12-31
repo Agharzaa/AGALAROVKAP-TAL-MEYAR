@@ -193,7 +193,7 @@ Hər mal sətri üçün xəritədə ən dəqiq uyğunluq axtarılır (§6.3). Ta
 
 **Yalnız başlıq varsa** ("Qaimələr üzrə" faylı, sətirlər yoxdur):
 
-- Xəritədə bu VÖEN üçün "bütün qaimə" uyğunluğu varsa (məs. "Azercell → Rabitə xidməti, 721, xərc maddəsi Rabitə") — qaimə ƏDV bazalarına görə 1–4 sətirlə qurulur (18%, 0%, azad, cəlb olunmayan), miqdar 1.
+- Xəritədə bu VÖEN üçün "bütün qaimə" uyğunluğu varsa (məs. "Nümunə Rabitə → Rabitə xidməti, 721, xərc maddəsi Rabitə") — qaimə ƏDV bazalarına görə 1–4 sətirlə qurulur (18%, 0%, azad, cəlb olunmayan), miqdar 1.
 - "Bütün qaimə" uyğunluğu yalnız miqdarsız hesablara (721, 731, 711… — xidmət və xərc) icazəlidir. Mal (205), material (201), əsas vəsait (113) miqdar tələb edir → "Mallar üzrə" faylı gözlənilir (təklif: "mal sətirləri yoxdur").
 
 ### 6.3 Ən dəqiq uyğunluq

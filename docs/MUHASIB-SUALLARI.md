@@ -2,7 +2,7 @@
 
 Vəziyyət: **0.9.19** (31.10.2026). Bu sənəd auditlərin açıq suallarını və "mühasib təsdiq edir" qeydi olan qaydaları bir yerə yığır. Mənbələr: `PROJECT_STATE.md` ("Mərhələ 8 auditi", "Mərhələ 9 auditi", "E-qaimə və bank auditi", "Mərhələ 10 auditi"), `docs/QERARLAR.md` (2026-10-17, 2026-10-27, 2026-10-28, 2026-10-29), `docs/MERHELE-5-AY-BAGLANISI.md`, `docs/MERHELE-8-EMEK-HAQQI.md`, `docs/MERHELE-9-VERGI-BEYANNAMELERI.md`, `docs/MERHELE-10-MALIYYE-HESABATLARI.md`.
 
-**Necə istifadə etmək:** cədvəldə hər sətir üçün son sütuna "Təsdiq" və ya "Dəyiş: …" yazın. Ətraflı izah cədvəldən sonradır (eyni nömrə ilə). Meyar hazırda hər yerdə **tövsiyəni** tətbiq edir; "Təsdiq" — heç nə dəyişmir, "Dəyiş" — proqramçı yeni versiyada düzəldir. Rəqəmli misallar MG Transport üçün təxminidir (sürücü maaşı, tır, daşıma xidməti) — qaydanı göstərmək üçün.
+**Necə istifadə etmək:** cədvəldə hər sətir üçün son sütuna "Təsdiq" və ya "Dəyiş: …" yazın. Ətraflı izah cədvəldən sonradır (eyni nömrə ilə). Meyar hazırda hər yerdə **tövsiyəni** tətbiq edir; "Təsdiq" — heç nə dəyişmir, "Dəyiş" — proqramçı yeni versiyada düzəldir. Rəqəmli misallar Nümunə Daşıma üçün təxminidir (sürücü maaşı, tır, daşıma xidməti) — qaydanı göstərmək üçün.
 
 Hər qrupda suallar **vaciblik sırası** ilə düzülüb: yuxarıdakılar hər ay pula və ya bəyannaməyə təsir edir. ⚠ — ilk növbədə baxılmalı olanlar.
 
@@ -66,11 +66,11 @@ Hər qrupda suallar **vaciblik sırası** ilə düzülüb: yuxarıdakılar hər 
 ### 1. VM 175 — mütənasib bölgü xəbərdarlığı
 
 - **Nə soruşulur:** ayda həm ƏDV-yə cəlb olunan (18%), həm də azad satış olanda alışın ƏDV-sinin yalnız vergi tutulan satış payına düşən hissəsi əvəzləşdirilir (VM 175). Meyar bu bölgünü özü etmir, yalnız xəbərdarlıq verir. Sual: xəbərdarlıq hansı satışlarda çıxsın — yalnız azad, yoxsa cəlb olunmayan əməliyyatda da?
-- **Niyə vacibdir:** MG Transport-un ayda 90 000 ₼ 18%-li daşıması və 10 000 ₼ azad (və ya cəlb olunmayan) satışı olsa, vergi tutulan pay 90%-dir: 5 000 ₼ alış ƏDV-sinin 4 500-ü əvəzləşdirilir, 500-ü xərcə gedir. Xəbərdarlıq olmasa, 500 ₼ artıq əvəzləşdirilər və DVX yoxlamasında maliyyə sanksiyası çıxa bilər. Beynəlxalq daşıma (0%) isə əvəzləşdirməni məhdudlaşdırmır.
+- **Niyə vacibdir:** Nümunə Daşıma-nın ayda 90 000 ₼ 18%-li daşıması və 10 000 ₼ azad (və ya cəlb olunmayan) satışı olsa, vergi tutulan pay 90%-dir: 5 000 ₼ alış ƏDV-sinin 4 500-ü əvəzləşdirilir, 500-ü xərcə gedir. Xəbərdarlıq olmasa, 500 ₼ artıq əvəzləşdirilər və DVX yoxlamasında maliyyə sanksiyası çıxa bilər. Beynəlxalq daşıma (0%) isə əvəzləşdirməni məhdudlaşdırmır.
 - **Meyar indi:** xəbərdarlıq yalnız **azad** satış + alış ƏDV-si olanda. 0%-ə xəbərdarlıq yoxdur (vergi baxımından düzgündür). QERARLAR 2026-10-28 (mərhələ 9 §3) mətnində "azad və ya 0%" yazılıb — bu, kodla uyğun deyil.
 - **Tövsiyə:** xəbərdarlıq **azad və cəlb olunmayan** satışda; QERARLAR mətni "azad (və cəlb olunmayan)" kimi düzəldilsin.
 - **Alternativlər:** (a) yalnız azad (indiki kimi); (b) Meyar bölgünü özü hesablasın (faiz + əvəzləşdirilən məbləğ) — böyük iş, sonra.
-- **Mühasib yoxlasın:** VM 175 (175.1–175.3), cəlb olunmayan əməliyyatların əvəzləşdirməyə təsiri; MG Transport-da azad / cəlb olunmayan əməliyyat ümumiyyətlə olurmu; beynəlxalq daşımanın 0% olduğu (VM 165.1.3).
+- **Mühasib yoxlasın:** VM 175 (175.1–175.3), cəlb olunmayan əməliyyatların əvəzləşdirməyə təsiri; Nümunə Daşıma-da azad / cəlb olunmayan əməliyyat ümumiyyətlə olurmu; beynəlxalq daşımanın 0% olduğu (VM 165.1.3).
 
 ### 2. ƏDV-li, e-qaiməsiz alış qaimələri
 
@@ -94,7 +94,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 ### Ə1. ⚠ Hansı ƏDV əvəzləşdirilir
 
 - **Nə soruşulur:** ay bağlanışında alış qaiməsinin ƏDV-si yalnız iki şərt birlikdə ödənəndə əvəzləşdirilir: (1) qaiməyə bağlanmış e-qaimə DVX-də **təsdiqlənib**; (2) ƏDV hissəsi ay sonuna qədər **ƏDV depozit hesabından (224.04)** ödənilib. Əvəzləşdirilən məbləğ DVX-dəki e-qaimənin ƏDV-sindən çox ola bilməz (qaimədə ƏDV fərqli yazılıbsa, fərq 241-də qalır və bağlanış qeyd yazır). Bu qayda düzgündürmü?
-- **Niyə vacibdir:** MG Transport-un əsas alışları — yanacaq, ehtiyat hissələri, təmir. Oktyabrda yanacaq e-qaiməsi 11 800 ₼ (ƏDV 1 800), DVX-də təsdiqlənib. 15.10-da malsatana 10 000 cari hesabdan, 1 800 depozitdən ödənilib → oktyabr bağlanışında **Dt 521.01 / Kt 241 1 800,00**, oktyabrın ödənilməli ƏDV-si 1 800 azalır. Depozitdən yalnız 900 ödənibsə — 900 əvəzləşdirilir, 900 241-də gözləyir. Qayda səhvdirsə, hər ay ödənilməli ƏDV yanlışdır.
+- **Niyə vacibdir:** Nümunə Daşıma-nın əsas alışları — yanacaq, ehtiyat hissələri, təmir. Oktyabrda yanacaq e-qaiməsi 11 800 ₼ (ƏDV 1 800), DVX-də təsdiqlənib. 15.10-da malsatana 10 000 cari hesabdan, 1 800 depozitdən ödənilib → oktyabr bağlanışında **Dt 521.01 / Kt 241 1 800,00**, oktyabrın ödənilməli ƏDV-si 1 800 azalır. Depozitdən yalnız 900 ödənibsə — 900 əvəzləşdirilir, 900 241-də gözləyir. Qayda səhvdirsə, hər ay ödənilməli ƏDV yanlışdır.
 - **Meyar indi:** yuxarıdakı kimi. Depozitdən ödəniş bank sənədinin ƏDV bölgüsündən gəlir (mərhələ 3: depozit sətri qaimənin yalnız ƏDV hissəsini bağlayır).
 - **Tövsiyə:** təsdiq.
 - **Alternativlər:** (a) ödənişdən asılı olmayaraq ayın bütün təsdiqlənmiş alış e-qaimələrinin ƏDV-si (mərhələ 5 planının §11 alternativi); (b) e-qaimənin ayında deyil, ödəniş ayında — Meyar elə də edir (Ə5).
@@ -108,7 +108,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Tövsiyə:** fərdi sahibkar üçün təsdiq. Xarici kontragent üçün — VM 169 (əks-hesablama) qaydası ayrıca (sonra), valyuta qaiməsi — mühasib desin.
 - **Alternativlər:** əvvəlki qayda (fərdi sahibkara cari hesabdan ödənilən ƏDV də mütənasib).
 - **Mənbələrin ziddiyyəti:** xarici malsatan Azərbaycanda e-qaimə vermir, ona görə "DVX-də təsdiqlənmiş e-qaimə" şərti xarici qaimədə praktik olaraq heç vaxt ödənmir. Qeyri-rezidentin xidmətinə görə ƏDV (VM 169 — ƏDV-ni alıcı özü hesablayır) Meyar-da yoxdur.
-- **Mühasib yoxlasın:** VM 175.1, VM 169, ƏDV depozit hesabı qaydası fərdi sahibkarlar üçün; MG Transport-un xarici malsatanları varmı (məs. xaricdə təmir, yanacaq).
+- **Mühasib yoxlasın:** VM 175.1, VM 169, ƏDV depozit hesabı qaydası fərdi sahibkarlar üçün; Nümunə Daşıma-nın xarici malsatanları varmı (məs. xaricdə təmir, yanacaq).
 
 ### Ə3. ⚠ Artıq ƏDV növbəti aya keçir
 
@@ -126,7 +126,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Meyar indi:** yalnız əl ilə: mühasib gömrük ödənişini Dt 241 / Kt 223 (və ya 531 gömrük kontragenti) ilə, əvəzləşdirməni isə əl ilə əməliyyatla **Dt 521.01 / Kt 241** yazır. Bəyannamədə "alış ƏDV-si" və "əvəzləşdirilən" sətirləri 241 / 521.01-dən gəldiyi üçün rəqəmlər düzgün çıxır.
 - **Tövsiyə:** indi əl ilə (yuxarıdakı kimi). İdxal tez-tez olarsa — "Gömrük bəyannaməsi" sənədi (ƏDV, gömrük rüsumu, əvəzləşdirmə bağlanışda) növbəti mərhələdə. Sual 2-nin siqnalı belə qaimələri saymamalıdır.
 - **Alternativlər:** idxal qaiməsinə "gömrük bəyannaməsi nömrəsi" sahəsi; onunla e-qaimə şərti əvəzlənsin.
-- **Mühasib yoxlasın:** VM 175 (idxal ƏDV-sinin əvəzləşdirilməsi — gömrük orqanına ödəniş sənədi ilə), Gömrük Məcəlləsi; MG Transport-un idxalı olurmu.
+- **Mühasib yoxlasın:** VM 175 (idxal ƏDV-sinin əvəzləşdirilməsi — gömrük orqanına ödəniş sənədi ilə), Gömrük Məcəlləsi; Nümunə Daşıma-nın idxalı olurmu.
 
 ### Ə5. Nə vaxt əvəzləşdirilir — gözləyən ƏDV
 
@@ -151,7 +151,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Nə soruşulur:** sual 1 xəbərdarlığın **nə vaxt** çıxdığını soruşur; bu sual — **necə yazılsın**. Meyar bütün şərtləri ödənən ƏDV-ni əvəzləşdirir, sonra ƏDV bəyannaməsi "vergi tutulan pay: 90,00%" xəbərdarlığını verir. Əvəzləşdirilməyən hissəni mühasib əl ilə yazır.
 - **Niyə vacibdir:** 18% satış 90 000, azad 10 000, alış ƏDV-si 5 000 → 500 ₼ əvəzləşdirilməməlidir: mühasib Dt 721 (və ya 701) / Kt 521.01 500,00 yazır (xərcə aid edilir).
 - **Meyar indi:** yalnız xəbərdarlıq (faizlə).
-- **Tövsiyə:** belə qalsın (MG Transport-da azad satış nadirdir); mühasib düzəlişin yazılışını təsdiqləsin. Tez-tez olarsa — bağlanış bölgünü özü etsin.
+- **Tövsiyə:** belə qalsın (Nümunə Daşıma-da azad satış nadirdir); mühasib düzəlişin yazılışını təsdiqləsin. Tez-tez olarsa — bağlanış bölgünü özü etsin.
 - **Alternativlər:** bağlanış bölgünü özü yazsın.
 - **Mühasib yoxlasın:** VM 175 (mütənasib bölgü, illik dəqiqləşdirmə varmı), əvəzləşdirilməyən ƏDV-nin xərcə aid edilməsi.
 
@@ -204,7 +204,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Meyar indi:** əmsallar Dərəcələr dəstindədir (200 / 200 / 40); əmək haqqı tabeldən hesablanır.
 - **Tövsiyə:** təsdiq; şirkətin əmək / kollektiv müqaviləsində başqa rəqəm varsa — dəstdə dəyişdirilsin.
 - **Alternativlər:** bayram günü işinə əvəzində istirahət günü verilir (onda yalnız tabeldə kod, əlavə ödəniş yox).
-- **Mühasib yoxlasın:** Əmək Məcəlləsinin artıq iş, gecə işi və bayram / istirahət günü işinin ödənişi maddələri; MG Transport-un əmək müqavilələri.
+- **Mühasib yoxlasın:** Əmək Məcəlləsinin artıq iş, gecə işi və bayram / istirahət günü işinin ödənişi maddələri; Nümunə Daşıma-nın əmək müqavilələri.
 
 ### 7. 2026 istehsalat təqvimi
 
@@ -265,7 +265,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 ### 13. ⚠ Mənfəət vergisinin hesablanması və 20%
 
 - **Nə soruşulur:** vergi tutulan mənfəət = gəlirlər (601 − 602–604, 611, 631) − gəlirdən çıxılan xərclər (uçot amortizasiyası, silinən / satılan vəsaitin uçot qalığı və "gəlirdən çıxılmır" maddələri xaric) − vergi amortizasiyası − satılan vəsaitin vergi qalıq dəyəri ± mühasibin düzəlişləri − keçmiş illərin zərəri (5 il); vergi = 20%; il ərzində 521.04-ə ödənilən çıxılır. Yazılış dekabr bağlanışında: Dt 901 / Kt 521.04, Dt 341 / Kt 901. Düzgündürmü?
-- **Niyə vacibdir:** MG Transport-un illik mənfəət vergisi bəyannaməsi buradan çıxır. 100 000 ₼ vergi tutulan mənfəət → **20 000** vergi. Cərimə, sanksiya kimi xərclər "gəlirdən çıxılmır" bayrağı qoyulmasa vergi az çıxır.
+- **Niyə vacibdir:** Nümunə Daşıma-nın illik mənfəət vergisi bəyannaməsi buradan çıxır. 100 000 ₼ vergi tutulan mənfəət → **20 000** vergi. Cərimə, sanksiya kimi xərclər "gəlirdən çıxılmır" bayrağı qoyulmasa vergi az çıxır.
 - **Meyar indi:** belə; dərəcə ilin parametri; təmir limiti (VM 115), təmsilçilik və ezamiyyət normaları — düzəliş sətri ilə; cari vergi ödəmələrinin (avans) hesablanması yoxdur.
 - **Tövsiyə:** təsdiq; mühasib Siyahılar → Xərc maddələri-ndə "Gəlirdən çıxılmır" bayrağını lazım olan maddələrə qoysun.
 - **Alternativlər:** mənfəət vergisi ayrıca sənədlə (bağlanışdan kənar) — 341 / 343 qarışıqlığı yaradır, tövsiyə olunmur.
@@ -274,7 +274,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 ### 14. ⚠ VM 114 normaları və metod
 
 - **Nə soruşulur:** kateqoriyalar vəsaitin qrupundan: bina, tikili, qurğu 7%; maşın və avadanlıq 20%; hesablama texnikası 25%; nəqliyyat 25%; digər 20% (yuxarı normalar; il üzrə aşağısı seçilə bilər). Metod: azalan qalıq — il sonuna qalıq × norma, **vəsait üzrə** (kateqoriyanın cəmi eynidir). Düzgündürmü?
-- **Niyə vacibdir:** MG Transport-un əsas aktivləri tırlardır. Tır 150 000 ₼ (ƏDV-siz): vergidə 1-ci il 37 500, 2-ci il (112 500 × 25%) 28 125; uçotda 60 ayla 30 000 / il. Normanın səhvi birbaşa mənfəət vergisinə düşür (25% əvəzinə 20% — 7 500 ₼ az amortizasiya, 1 500 ₼ çox vergi).
+- **Niyə vacibdir:** Nümunə Daşıma-nın əsas aktivləri tırlardır. Tır 150 000 ₼ (ƏDV-siz): vergidə 1-ci il 37 500, 2-ci il (112 500 × 25%) 28 125; uçotda 60 ayla 30 000 / il. Normanın səhvi birbaşa mənfəət vergisinə düşür (25% əvəzinə 20% — 7 500 ₼ az amortizasiya, 1 500 ₼ çox vergi).
 - **Meyar indi:** belə; heç nə yazılmır — yalnız bəyannamənin rəqəmidir; hesabat "Vergi amortizasiyası" (kateqoriyalar, uçotla müqayisə). Normadan aşağı seçilən hissənin gələcəyə keçməsi (VM 114.4) yoxdur; bina üçün obyekt üzrə ayrıca qayda yoxlanmayıb.
 - **Tövsiyə:** təsdiq.
 - **Alternativlər:** kateqoriya üzrə hesab (vəsait üzrə yox) — nəticə bir neçə qəpik fərqlənir (sual 20).
@@ -296,7 +296,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Meyar indi:** hər il üçün ayrıca, əl ilə.
 - **Tövsiyə:** zərər **yarandığı il** ilə bir dəfə yazılsın; Meyar onu hovuzda ən köhnə zərər kimi 5 il özü istifadə etsin (kiçik proqram dəyişikliyi).
 - **Alternativlər:** indiki kimi qalsın.
-- **Mühasib yoxlasın:** VM 121 (5 il, köhnədən başlayaraq); MG Transport-un 2021–2025 bəyannamələrində köçürülməmiş zərər varmı.
+- **Mühasib yoxlasın:** VM 121 (5 il, köhnədən başlayaraq); Nümunə Daşıma-nın 2021–2025 bəyannamələrində köçürülməmiş zərər varmı.
 
 ### 17. 521.04 ödənişinin bölgüsü
 
@@ -319,7 +319,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 ### 19. Mikro / kiçik sahibkar əmsalı
 
 - **Nə soruşulur:** VM 114.3-1, 114.3-2 üzrə mikro / kiçik sahibkar üçün 2 / 1,5 artırıcı əmsal — şirkət parametri, standart 1.
-- **Niyə vacibdir:** MG Transport kiçik sahibkar sayılırsa və şərtlər ödənilirsə, tırın 1-ci il vergi amortizasiyası 37 500 yerinə 56 250 ola bilər.
+- **Niyə vacibdir:** Nümunə Daşıma kiçik sahibkar sayılırsa və şərtlər ödənilirsə, tırın 1-ci il vergi amortizasiyası 37 500 yerinə 56 250 ola bilər.
 - **Meyar indi:** 1.
 - **Tövsiyə:** mühasib şirkətin statusunu və əmsalın şərtlərini yoxlasın; uyğundursa — parametrdə qoysun.
 - **Alternativlər:** —
@@ -337,7 +337,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 ### 21. Qeyri-maddi aktivin amortizasiyası
 
 - **Nə soruşulur:** "Amortizasiya" maddəsinə Kt 112-siz yazılan xərc (məs. proqram lisenziyasının amortizasiyası) indi gəlirdən çıxılır — vergi amortizasiyası yalnız əsas vəsaitləri əhatə edir.
-- **Niyə vacibdir:** MG Transport-da qeyri-maddi aktiv azdırsa, təsiri yoxdur; çoxdursa VM 116 qaydası lazımdır.
+- **Niyə vacibdir:** Nümunə Daşıma-da qeyri-maddi aktiv azdırsa, təsiri yoxdur; çoxdursa VM 116 qaydası lazımdır.
 - **Meyar indi:** belə.
 - **Tövsiyə:** təsdiq; VM 116 — sonra, lazım olarsa.
 - **Alternativlər:** —
@@ -384,7 +384,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 ### 26. Ödənilməmiş nizamnamə kapitalı
 
 - **Nə soruşulur:** nizamnamə kapitalı 50 000, təsisçi 30 000 ödəyib (217-də 20 000 borc). 30-cu sətir ("ödənilmiş nizamnamə kapitalı") 50 000 göstərir.
-- **Niyə vacibdir:** MG Transport-da kapital tam ödənilibsə — təsiri yoxdur.
+- **Niyə vacibdir:** Nümunə Daşıma-da kapital tam ödənilibsə — təsiri yoxdur.
 - **Meyar indi:** 30-da 50 000, borc 21-də.
 - **Tövsiyə:** mühasib təsdiqləsin; lazım olsa — təsisçinin 217 borcu 30-dan çıxılsın.
 - **Alternativlər:** yuxarıdakı.
@@ -433,7 +433,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 **0.9.19-da edildi** (istifadəçi, 31.10.2026): açıq dövr + əvvəlki 2 ay; bağlanış yoxdursa 1 yanvar, yanvarda 1 dekabr. Mühasib təsdiq edir.
 
 - **Nə soruşulur:** yeniləmə yalnız açıq dövrü alır; heç bir bağlanış yoxdursa — cari ilin 1 yanvarından. Ona görə yanvarda dekabrın gec təsdiqlənən / ləğv edilən e-qaimələri gəlmir; bağlı aylarda DVX-də sonradan ləğv edilmiş e-qaimə yalnız Excel ilə görünür.
-- **Niyə vacibdir:** MG Transport-un ən vacib sahəsidir. Müştəri 28.12.2026 tarixli 11 800 ₼-lıq e-qaiməni 10.01.2027-də ləğv edir → Meyar-da dekabr gəliri və 1 800 ₼ ƏDV qalır, DVX ilə fərq gec tapılır.
+- **Niyə vacibdir:** Nümunə Daşıma-nın ən vacib sahəsidir. Müştəri 28.12.2026 tarixli 11 800 ₼-lıq e-qaiməni 10.01.2027-də ləğv edir → Meyar-da dekabr gəliri və 1 800 ₼ ƏDV qalır, DVX ilə fərq gec tapılır.
 - **Meyar indi:** yuxarıdakı kimi.
 - **Tövsiyə:** bağlanış yoxdursa dövr **keçən ayın 1-dən** başlasın; bağlı dövr üçün ayda bir dəfə "son 3 ay" yoxlaması (yalnız statuslar, uçot dəyişmir — fərq siqnal kimi).
 - **Alternativlər:** həmişə son 3 ay; yalnız əl ilə Excel.
@@ -457,7 +457,7 @@ Mərhələ 5-də mühasib yalnız bağlanışın misalını (§9) təsdiqləmiş
 - **Meyar indi:** barmaq izi + təkrar sayı (qarşı tərəf yoxdur).
 - **Tövsiyə:** real bank faylları ilə yoxlansın; nömrəsiz bank varsa, qarşı tərəfin IBAN-ı barmaq izinə əlavə edilsin.
 - **Alternativlər:** —
-- **Mühasib yoxlasın:** MG Transport-un bankının çıxarışında sənəd nömrəsi varmı (istifadəçidən fayl).
+- **Mühasib yoxlasın:** Nümunə Daşıma-nın bankının çıxarışında sənəd nömrəsi varmı (istifadəçidən fayl).
 
 ### 34. Sürət — texniki
 

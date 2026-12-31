@@ -255,7 +255,7 @@ function priced(
 
 /**
  * DVX took the VAT out of the gross amount: 18% of the base does not give it, (base + VAT) × 18/118
- * does (Kaan, 11.02.2026: 1 091,53 + 196,47 = 1 288,00; 18% of 1 091,53 is 196,48).
+ * does (for example 594,92 + 107,08 = 702,00; 18% of 594,92 is 107,09).
  */
 export function vatFromGross(base18: Minor, vat: Minor): boolean {
   if (base18 <= 0n || vat <= 0n) return false;
@@ -265,8 +265,8 @@ export function vatFromGross(base18: Minor, vat: Minor): boolean {
 
 /**
  * DVX's total is a qəpik off its net + VAT and holds nothing else (no excise, no road tax): DVX's
- * rounding. The invoice then keeps DVX's VAT and total, its net is total − VAT (Kaan, 12.01.2026:
- * 801,70 + 144,31 ≠ 946,00 → 801,69; QERARLAR 2026-10-25 §12). 0 when it is not that case.
+ * rounding. The invoice then keeps DVX's VAT and total, its net is total − VAT (for example
+ * 423,74 + 76,27 ≠ 500,00 → 423,73; QERARLAR 2026-10-25 §12). 0 when it is not that case.
  */
 export function pennyOff(doc: Row): bigint {
   const off = (doc.total as bigint) - (doc.net as bigint) - (doc.vat as bigint);

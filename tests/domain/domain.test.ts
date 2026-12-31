@@ -355,7 +355,7 @@ test('statement reader: title block IBAN, balances, debit/credit columns, totals
   // A Kapital-like export: a title block above the table, debit and credit columns, totals below.
   const rows = [
     ['Hesabdan çıxarış'],
-    ['Hesab: AZ12 AIIB 3806 0019 4412 3456 7890', '', 'Valyuta: AZN'],
+    ['Hesab: AZ12 TEST 0000 0000 0012 3456 7890', '', 'Valyuta: AZN'],
     ['Dövr: 01.09.2026 - 30.09.2026'],
     ['Əvvələ qalıq:', '', '1 000,00'],
     [],
@@ -374,7 +374,7 @@ test('statement reader: title block IBAN, balances, debit/credit columns, totals
       'PT-77',
       'ALICI MMC',
       '1700000001',
-      'AZ55PAHA40060AZNHC0101091203',
+      'AZ55TEST00000AZNTT0000000003',
       '',
       '15 254,24',
       'SQ-000001 üzrə ödəniş',
@@ -385,7 +385,7 @@ test('statement reader: title block IBAN, balances, debit/credit columns, totals
     ['Sona qalıq', '', '', '', '', '', '16 251,24'],
   ];
   const r = readStatementTable(rows);
-  assert.equal(r.iban, 'AZ12AIIB38060019441234567890');
+  assert.equal(r.iban, 'AZ12TEST00000000001234567890');
   assert.deepEqual(
     [r.opening, r.closing, r.from, r.to],
     ['1000.00', '16251.24', '2026-09-15', '2026-09-30'],
@@ -401,7 +401,7 @@ test('statement reader: title block IBAN, balances, debit/credit columns, totals
       l.counterpartyIban,
     ]),
     [
-      [7, '2026-09-15', 'in', '15254.24', 'PT-77', '1700000001', 'AZ55PAHA40060AZNHC0101091203'],
+      [7, '2026-09-15', 'in', '15254.24', 'PT-77', '1700000001', 'AZ55TEST00000AZNTT0000000003'],
       [8, '2026-09-30', 'out', '3.00', '', '', ''],
     ],
   );
@@ -505,9 +505,9 @@ test('rules: of two equal rules booking alike, "suggest" wins over "auto"', () =
   }
 });
 
-// The layout of a PAŞA Bank statement (2026-10-31); names, accounts and VÖENs are made up.
-const OWN_AZN = 'AZ11PAHA00000AZNHC0000000001';
-const OWN_USD = 'AZ22PAHA00000USDHC0000000002';
+// The layout of a real bank statement (2026-10-31); names, accounts and VÖENs are made up.
+const OWN_AZN = 'AZ11TEST00000AZNHC0000000001';
+const OWN_USD = 'AZ22TEST00000USDHC0000000002';
 
 test('2026-10-31: a bank statement with balance rows and the counterparty in one cell', async () => {
   const { splitCounterparty } = await import('../../src/domain/statement.js');
@@ -612,7 +612,7 @@ test('2026-10-31: the bank’s own lines, the salary project and currency betwee
   assert.deepEqual(s('out', 'Loan Payment K0001'), ['loan', '501']);
   assert.deepEqual(s('out', '1% Tax payment for cash withdrawal'), ['expense', '731']);
   assert.deepEqual(s('out', 'HESABDAN MƏXARİC- DİGƏR'), ['transfer', '222.01']);
-  assert.deepEqual(s('out', 'Internal payment DOVLET VERGI XIDMETI', 'PAHAAZ22XXX'), [
+  assert.deepEqual(s('out', 'Internal payment DOVLET VERGI XIDMETI', 'TESTAZ22XXX'), [
     'tax',
     '521',
   ]);

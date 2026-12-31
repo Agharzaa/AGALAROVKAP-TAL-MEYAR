@@ -26,7 +26,7 @@ Status: **təsdiqlənib** (28.10.2026). İstifadəçi əvvəlcədən icazə verd
 | Əmlak vergisi, torpaq vergisi, yol vergisi, sadələşdirilmiş vergi                         | Sonra (ayrı bəyannamələr)                                                                                                                                                           |
 | Təxirə salınmış vergi (MHBS 12, 422)                                                      | Sonra                                                                                                                                                                               |
 | Xidmət müqaviləsi ilə işləyənlər (522.02), muzdlu işlə bağlı olmayan ödəmələr             | Mərhələ 8-də yoxdur — sonra                                                                                                                                                         |
-| Neft-qaz və dövlət sektoru dərəcələri                                                     | MG Transport qeyri-dövlət, qeyri-neft sektorudur                                                                                                                                    |
+| Neft-qaz və dövlət sektoru dərəcələri                                                     | Nümunə Daşıma qeyri-dövlət, qeyri-neft sektorudur                                                                                                                                   |
 | Vergi amortizasiyasında istifadə olunmayan normanın gələcək illərə keçirilməsi (VM 114.4) | Seçilən norma il üçün yazılır; fərqin uçotu — sonra (§11 sual 5)                                                                                                                    |
 
 ## 2. Mövcud koddan nə götürülür

@@ -258,7 +258,7 @@ test('D11b readEqTable: "1,000" means the same in the quantity and the amount co
 
 // ---- D12: Excel's _xHHHH_ escapes in shared strings (a cell with a line break re-saved by Excel)
 test('D12 readSheet: "_x000D_" escapes in shared strings are decoded', async () => {
-  const shared = `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Tarix</t></si><si><t>Kontragent</t></si><si><t xml:space="preserve">AZ77PAHA00000000000000000001_x000D_
+  const shared = `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Tarix</t></si><si><t>Kontragent</t></si><si><t xml:space="preserve">AZ77TEST00000000000000000001_x000D_
 NUMUNE LLC_x000D_
 BAKI</t></si></sst>`;
   const sheet = `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2"><v>46300</v></c><c r="B2" t="s"><v>2</v></c></row></sheetData></worksheet>`;
@@ -270,6 +270,6 @@ BAKI</t></si></sst>`;
   const party = splitCounterparty(rows[1]![1]!);
   assert.deepEqual(
     { name: party.name, iban: party.iban },
-    { name: 'NUMUNE LLC', iban: 'AZ77PAHA00000000000000000001' },
+    { name: 'NUMUNE LLC', iban: 'AZ77TEST00000000000000000001' },
   );
 });

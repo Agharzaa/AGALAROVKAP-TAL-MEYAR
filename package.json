@@ -1,10 +1,10 @@
 {
   "name": "meyar",
   "productName": "Meyar",
-  "version": "0.9.35",
+  "version": "0.9.36",
   "private": true,
   "description": "Meyar — Azərbaycan şirkətləri üçün mühasibat və biznes idarəetmə proqramı",
-  "author": "Ağarza Ağalarov",
+  "author": "Meyar",
   "license": "UNLICENSED",
   "type": "module",
   "main": "dist/node/src/main/main.js",

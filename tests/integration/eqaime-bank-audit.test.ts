@@ -119,8 +119,8 @@ test('audit: two automatic lines of one bank document never settle the same invo
   const contract = f.contract(supplier, 'A-1', 'purchase');
   const service = f.product('Rabitə xidməti', 'ay', 'service');
   const item = f.item('expenseItem', 'Rabitə');
-  const bankPartner = f.partner('Kapital Bank', '9900003611');
-  const current = f.bankAccount(bankPartner, 'AZ12AIIB38060019441234567890');
+  const bankPartner = f.partner('Kapital Bank', '9900000011');
+  const current = f.bankAccount(bankPartner, 'AZ12TEST00000000001234567890');
   const inv = (date: string) =>
     f.invoice('purchase', date, supplier, contract, [
       { productId: service, price: '100', vatRate: '0', expenseItemId: item },
@@ -145,8 +145,8 @@ test('audit: two lines of one VAT deposit payment pay the VAT of two invoices, n
   const contract = f.contract(supplier, 'A-1', 'purchase');
   const service = f.product('Rabitə xidməti', 'ay', 'service');
   const item = f.item('expenseItem', 'Rabitə');
-  const bankPartner = f.partner('Kapital Bank', '9900003611');
-  const deposit = f.bankAccount(bankPartner, 'AZ12AIIB38060019441234567891', '224.04');
+  const bankPartner = f.partner('Kapital Bank', '9900000011');
+  const deposit = f.bankAccount(bankPartner, 'AZ12TEST00000000001234567891', '224.04');
   const inv = (date: string) =>
     f.invoice('purchase', date, supplier, contract, [
       { productId: service, price: '100', expenseItemId: item },

@@ -87,12 +87,12 @@ test('audit: a zip whose central directory points outside the file is a SheetErr
 test('audit: DVX diagnostics keep no name under a key that only contains a code word', () => {
   const text = JSON.stringify(
     shapeOf({
-      privateEntrepreneurName: 'Ağalarov',
+      privateEntrepreneurName: 'Soyadov',
       communityName: 'Sumqayıt',
-      resourceOwner: 'Məmmədov',
+      resourceOwner: 'Sınaqov',
     }),
   );
-  for (const secret of ['Ağalarov', 'Sumqayıt', 'Məmmədov'])
+  for (const secret of ['Soyadov', 'Sumqayıt', 'Sınaqov'])
     assert.equal(text.includes(secret), false, `${secret} in the diagnostics file: ${text}`);
 });
 

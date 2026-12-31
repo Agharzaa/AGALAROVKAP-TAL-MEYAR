@@ -9,11 +9,11 @@ import type {
 import { fixture } from './fixture.js';
 
 type F = ReturnType<typeof fixture>;
-const IBAN = 'AZ12AIIB38060019441234567890';
+const IBAN = 'AZ12TEST00000000001234567890';
 const HASH = 'a'.repeat(64);
 
 function setup(f: F) {
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
   const account = f.bankAccount(bank, IBAN, '223.01', 'AZN', 'Kapital');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const contract = f.contract(customer, '7', 'sale');
@@ -296,7 +296,7 @@ test('the account is found by the IBAN printed in the file', (t) => {
     () => load(f, september(), { iban: 'AZ99NABZ00000000000000000001' }),
     /AZ99NABZ00000000000000000001 hesabı üzrədir; bu IBAN bank hesabları kitabçasında yoxdur/,
   );
-  const other = f.bankAccount(s.bank, 'AZ55PAHA40060AZNHC0101091203', '223.01', 'AZN', 'PAŞA');
+  const other = f.bankAccount(s.bank, 'AZ55TEST00000AZNTT0000000003', '223.01', 'AZN', 'PAŞA');
   assert.throws(
     () => load(f, september(), { bankAccountId: other }),
     /seçilən bank hesabı isə başqadır/,
@@ -306,7 +306,7 @@ test('the account is found by the IBAN printed in the file', (t) => {
     /Faylda IBAN yoxdur; bank hesabını seçin/,
   );
   const r = load(f, september(), { iban: '', bankAccountId: other });
-  assert.equal(view(f, r.id).iban, 'AZ55PAHA40060AZNHC0101091203');
+  assert.equal(view(f, r.id).iban, 'AZ55TEST00000AZNTT0000000003');
   // Rows the server cannot read are reported; the rest are loaded.
   const bad = load(f, [
     L('2026-02-30', 'in', '5'),

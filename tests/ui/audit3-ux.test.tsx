@@ -103,7 +103,7 @@ function employee(h: H, companyId: string) {
   return h.run({
     type: 'employee.save',
     companyId,
-    name: 'Sürücü Məmmədov',
+    name: 'Sürücü Sınaqov',
     position: 'Sürücü',
     fin: '',
     tabNo: '001',

@@ -72,7 +72,7 @@ export interface EqReadResult {
   columns: Partial<Record<Column, string>>;
   /** Direction named in the title block or sheet ("Gələnlər" / "Göndərilənlər"). */
   directionHint?: EqDirection;
-  /** The company the export belongs to, printed above the table ("4600468301/…"). */
+  /** The company the export belongs to, printed above the table ("1700000099/…"). */
   ownerTaxId?: string;
   from?: string;
   to?: string;

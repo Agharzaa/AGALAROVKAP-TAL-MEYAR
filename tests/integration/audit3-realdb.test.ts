@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import type { HomeView } from '../../src/contracts/queries.js';
 import { fixture } from './fixture.js';
 
-const IBAN = 'AZ12AIIB38060019441234567890';
+const IBAN = 'AZ12TEST00000000001234567890';
 
 function loaded(t: Parameters<typeof fixture>[0]) {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
   f.bankAccount(bank, IBAN, '223.01', 'AZN', 'Kapital');
   const base = { reference: '', counterparty: 'X', counterpartyTaxId: '', counterpartyIban: '' };
   f.exec({

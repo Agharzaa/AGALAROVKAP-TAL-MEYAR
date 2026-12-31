@@ -81,11 +81,11 @@ function dvx(f: F, docs: object[]) {
 
 function setup(t: Parameters<typeof fixture>[0], today = '2027-03-01') {
   const f = fixture(t, ':memory:', today);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
-  const bank = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'K');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'D');
+  const bank = f.bankAccount(kapital, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'K');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'D');
   const sup = f.partner('Təkər MMC', '1700000012');
   const con = f.contract(sup, 'P-1', 'purchase');
   const cus = f.partner('Alıcı MMC', '1700000001');
@@ -218,7 +218,7 @@ test('audit: the ƏDV return lists a currency invoice’s VAT in currency beside
   const { f } = s;
   const p = f.partner('USD Təchizat MMC', '1700000099');
   const c = f.contract(p, 'F-1', 'purchase', 'USD');
-  const usd = f.bankAccount(s.kapital, 'AZ12AIIB38060019441234567891', '223.02', 'USD', 'U');
+  const usd = f.bankAccount(s.kapital, 'AZ12TEST00000000001234567891', '223.02', 'USD', 'U');
   rate(f, '2026-01-10', '1.7000');
   rate(f, '2026-01-31', '1.7000');
   f.bank('in', '2026-01-10', usd, [f.bankLine('301', [s.founder, s.capital], '5000')]);
@@ -337,7 +337,7 @@ test('ok: one payment over invoices, overpayment to an advance, a later invoice,
 test('ok: a USD purchase — paid part, month-end revaluation, an advance at its own rate', (t) => {
   const s = setup(t);
   const { f } = s;
-  const usd = f.bankAccount(s.kapital, 'AZ12AIIB38060019441234567891', '223.02', 'USD', 'U');
+  const usd = f.bankAccount(s.kapital, 'AZ12TEST00000000001234567891', '223.02', 'USD', 'U');
   const p = f.partner('ACME Ltd', '', 'foreign');
   const c = f.contract(p, 'F-1', 'purchase', 'USD');
   rate(f, '2026-01-10', '1.7000');

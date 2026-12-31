@@ -23,13 +23,13 @@ const postings = (f: F, id: string) =>
  * manual operations: the ledger must come out identical to the qəpik.
  */
 function september(f: F) {
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const supplier = f.partner('Təchizat ASC', '1700000002');
   const customer = f.partner('Alıcı MMC', '1700000001');
-  const bankK = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
-  const bankP = f.bankAccount(kapital, 'AZ55PAHA40060AZNHC0101091203', '223.01', 'AZN', 'PAŞA');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bankK = f.bankAccount(kapital, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
+  const bankP = f.bankAccount(kapital, 'AZ55TEST00000AZNTT0000000003', '223.01', 'AZN', 'PAŞA');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const c12 = f.contract(supplier, '12', 'purchase');
   const c7 = f.contract(customer, '7', 'sale');
   const paper = f.product('Kağız A4', 'qutu');
@@ -297,9 +297,9 @@ test('purchase: services to 721, VAT to cost when chosen, prices with VAT, e-qai
 
 test('currency purchase: rate, currency amounts and a currency advance at its own rate', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const usd = f.bankAccount(bank, 'AZ10AIIB38060019840000000001', '223.02', 'USD', 'USD');
-  const vendor = f.partner('Global Logistics LLC', '', 'foreign');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const usd = f.bankAccount(bank, 'AZ10TEST00000000000000000001', '223.02', 'USD', 'USD');
+  const vendor = f.partner('Sample Logistics LLC', '', 'foreign');
   const c = f.contract(vendor, 'GL-7', 'purchase', 'USD');
   const freight = f.product('Yükdaşıma', 'xidmət', 'service');
   const transport = f.item('expenseItem', 'Nəqliyyat');
@@ -480,8 +480,8 @@ test('audit 3: a company outside VAT records a supplier invoice with 18% VAT at 
 
 test('audit 4: a paid invoice does not absorb a later advance when it is re-saved', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
   const g = goods(f);
   const work = f.product('Məsləhət', 'saat', 'service');
   const x = invoice(f, 'sale', '2026-09-10', g.cus, g.cs, [line(work, '1', '100')]);
@@ -637,8 +637,8 @@ test('manual postings (Əl ilə düzəliş): the accountant’s entry replaces t
 
 test('audit: a payment cannot settle a cancelled invoice or another partner’s invoice', (t) => {
   const f = fixture(t);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
   const g = goods(f);
   const other = f.partner('Başqa MMC', '1700000003');
   const oc = f.contract(other, '1', 'sale');

@@ -130,5 +130,5 @@ Hər sual üçün tövsiyə verilib, son qərar sizindir.
 2. **Yol.** Tövsiyə: portalın qaralama sorğusu (mərhələ 6-nın yolu, DVX dəyişsə dayanır və deyir). Alternativ: rəsmi XML paketi — sənədləşdirilib, amma formatı və imza tələbi real faylla yoxlanmalıdır.
 3. **Seriya / nömrə.** DVX nömrəni imza zamanı özü verir (`generateSerialNumber`). Tövsiyə: Meyar nömrə təklif etmir, imzalanandan sonra DVX-in nömrəsini qaiməyə yazır.
 4. **Düzəliş e-qaiməsi.** Uçotdakı qaimə dəyişəndə (məbləğ, sətir) DVX-də düzəliş e-qaiməsi lazımdır. Tövsiyə: bu mərhələdə yox — xəbərdarlıq ("e-qaimə imzalanıb, qaimə dəyişib: kabinetdə düzəliş edin"); düzəlişin qaralaması sonra.
-5. **Malın DVX kodu.** Tövsiyə: nomenklaturaya "DVX məhsul kodu" və "DVX ölçü vahidi" sahələri; boşdursa satış uyğunluqlarından götürülür. MG Transport üçün əsasən bir xidmət ("Daşıma xidmətləri") olduğundan bir dəfə yazmaq kifayətdir.
+5. **Malın DVX kodu.** Tövsiyə: nomenklaturaya "DVX məhsul kodu" və "DVX ölçü vahidi" sahələri; boşdursa satış uyğunluqlarından götürülür. Nümunə Daşıma üçün əsasən bir xidmət ("Daşıma xidmətləri") olduğundan bir dəfə yazmaq kifayətdir.
 6. **Real yoxlama.** 11a üçün kabinetdə bir qaralamanı əl ilə saxlayıb (imzalamadan) Meyar-da "Quruluşu oxu" basa bilərsinizmi? Faylda yalnız sahə adları və tiplər olur, rəqəm, ad, VÖEN olmur.

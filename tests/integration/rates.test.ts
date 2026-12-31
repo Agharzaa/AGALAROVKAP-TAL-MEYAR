@@ -81,8 +81,8 @@ test('V1: rates catalog — one per date and currency, the rate in force, docume
   });
   assert.equal(list.length, 2);
   // A document in dollars left without a rate takes the catalog's (the latest within a week).
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const usd = f.bankAccount(bank, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const usd = f.bankAccount(bank, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const doc = f.bank('in', '2026-09-04', usd, [f.bankLine('301', [founder, capital], '100')]);
@@ -108,8 +108,8 @@ test('V1: rates catalog — one per date and currency, the rate in force, docume
 /** Dollar balances on 223.02, 211.02, 531.02, 243.02, 543.02 at 1.70, revalued at 1.71. */
 function dollars(f: F) {
   rates(f, '2026-09-01', [['USD', '1.7']]);
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const usd = f.bankAccount(bank, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const usd = f.bankAccount(bank, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const customer = f.partner('Foreign Buyer Ltd', '', 'foreign');

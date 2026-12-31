@@ -292,9 +292,9 @@ export function findIban(text: string): string | undefined {
 }
 
 /**
- * The State Treasury's VAT deposit account (AZ48CTRE00000000000000014001): a payment to it with
+ * The State Treasury's VAT deposit account (shaped like AZ00CTRE…14001): a payment to it with
  * the supplier in the order pays that supplier's VAT through the deposit, though it leaves a
- * current account — its VAT is offset (MG Transport's practice, 2026-11-01).
+ * current account — its VAT is offset (Nümunə Daşıma's practice, 2026-11-01).
  */
 export function isVatDepositIban(iban: string): boolean {
   const text = iban.toUpperCase().replace(/\s/g, '');
@@ -305,8 +305,8 @@ export function isVatDepositIban(iban: string): boolean {
 const ANY_IBAN = /^\/?([A-Z]{2}\d{2}[A-Z0-9]{11,30})$/;
 
 /**
- * The counterparty cell as banks print it in one cell, line by line ("AZ70AIIB…\rHAMZAYEV AKRAM
- * HUSEYN OGLU\r", "/AZ05PAHA…\rMG TRANSPORT LLC\rSABAIL DIST…", "RHENUS LOGISTICS LLC~AZ06…~TIN:"):
+ * The counterparty cell as banks print it in one cell, line by line ("AZ11TEST…\rSOYAD AD
+ * ATA OGLU\r", "/AZ22TEST…\rNUMUNE DASHIMA LLC\rBAKU CITY…", "SAMPLE LOGISTICS LLC~AZ33…~TIN:"):
  * the account, the name (the first line that is neither an account nor a VÖEN; the address
  * after it is dropped) and a VÖEN. A cell of one line is the name as it is.
  */
@@ -325,7 +325,7 @@ export function splitCounterparty(text: string): { name: string; iban: string; t
       iban ||= account[1]!;
       continue;
     }
-    // A foreign account number without IBAN ("/15966727700019") is not a name either.
+    // A foreign account number without IBAN ("/12345678901234") is not a name either.
     if (/^\/\d{6,34}$/.test(part.replace(/\s/g, ''))) continue;
     const tin = /^(?:TIN|VÖEN|VOEN)?:?\s*(\d{10})?$/i.exec(part);
     if (tin) {
@@ -339,7 +339,7 @@ export function splitCounterparty(text: string): { name: string; iban: string; t
 
 /**
  * A balance row inside the table ("DÖVRÜN ƏVVƏLİNƏ BALANS AZN", "DÖVRÜN SONUNA BALANS AZN",
- * "MÖVCUD BALANS AZN" — PAŞA Bank): dated like an operation, but not one. Its money columns are
+ * "MÖVCUD BALANS AZN"): dated like an operation, but not one. Its money columns are
  * the period's turnover; the balance is in the "Balans" column.
  */
 const balanceRowLabel = new RegExp(
@@ -594,7 +594,7 @@ const legalWords = new Set(
 
 /**
  * A partner's name as banks print it: Azerbaijani letters in Latin, no quotes, no legal form
- * ("\"RHENUS LOGİSTİCS AZERBAİJAN\" MƏHDUD MƏSULİYYƏTLİ CƏMİYYƏTİ" → "rhenus logistics azerbaijan").
+ * ("\"SAMPLE LOGİSTİCS AZERBAİJAN\" MƏHDUD MƏSULİYYƏTLİ CƏMİYYƏTİ" → "sample logistics azerbaijan").
  */
 export function partnerNameKey(name: string): string {
   return (
@@ -655,7 +655,7 @@ export function partnerByName<T>(printed: string, byKey: ReadonlyMap<string, T>)
     if (!theirs.length || !sameWord(words[0]!, theirs[0]!)) continue;
     const alike = words.filter((w) => theirs.some((t) => sameWord(w, t))).length;
     const score = alike / Math.max(words.length, Math.min(theirs.length, words.length + 1));
-    // A short name ("Məmmədov Elçin Ali", "Kaspi Trans Logistika") must agree in every word;
+    // A short name ("Nümunəzadə Elçin Ali", "Sınaq Trans Logistika") must agree in every word;
     // a long one in three words and three quarters of them (audit D6).
     if (words.length <= 3 ? alike < words.length || alike < 2 : alike < 3 || score < 0.75) continue;
     if (!best || score > best.score) {

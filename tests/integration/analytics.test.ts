@@ -56,7 +56,7 @@ test('M/Z: the September example by months; the closing does not empty it (A1)',
 
 test('H1: cash flow by item — opening and closing reconcile with 221 + 223 + 224', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const cs = f.contract(customer, 'S-1', 'sale');
@@ -65,7 +65,7 @@ test('H1: cash flow by item — opening and closing reconcile with 221 + 223 + 2
   const fromCustomers = f.item('cashFlowItem', 'Alıcılardan daxilolmalar');
   const owners = f.item('cashFlowItem', 'Təsisçilərlə əməliyyatlar');
   const own = f.item('cashFlowItem', 'Öz hesabları arasında köçürmələr');
-  const bank = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890');
+  const bank = f.bankAccount(kapital, 'AZ12TEST00000000001234567890');
   const box = f.cashbox();
   const B = f.bankLine;
   f.bank('in', '2026-08-20', bank, [
@@ -146,7 +146,7 @@ function dvx(
 
 test('H2: ƏDV icmalı of the month — the same figures as DVX ↔ uçot; offset by the closing', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const supplier = f.partner('Təchizat ASC', '1700000002');
@@ -155,8 +155,8 @@ test('H2: ƏDV icmalı of the month — the same figures as DVX ↔ uçot; offse
   const cs = f.contract(customer, 'S-1', 'sale');
   const paper = f.product('Kağız A4', 'qutu');
   const consulting = f.product('Konsaltinq', 'saat', 'service');
-  const bank = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bank = f.bankAccount(kapital, 'AZ12TEST00000000001234567890');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   f.operation('2026-08-31', [
     f.line('223.01', [bank], '301', [founder, capital], '5000'),
     f.line('224.04', [deposit], '301', [founder, capital], '500'),

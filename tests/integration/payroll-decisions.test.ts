@@ -133,11 +133,11 @@ test('2026-10-28 §3: a continuation sheet is worked out again when the sheet be
 
 test('2026-10-28 §4: one bank payment of all the salaries owed is split by employee', (t) => {
   const f = fixture(t);
-  const a = employee(f, 'Əliyev Anar');
-  const b = employee(f, 'Bayramova Sevda');
+  const a = employee(f, 'Nümunəyev Anar');
+  const b = employee(f, 'Misalova Sevda');
   post(f, '2026-10');
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
   const line = (row: number, amount: string) => ({
     row,
     date: '2026-11-05',
@@ -152,7 +152,7 @@ test('2026-10-28 §4: one bank payment of all the salaries owed is split by empl
   const imp = run(f, {
     type: 'statement.import',
     companyId: f.companyId,
-    iban: 'AZ12AIIB38060019441234567890',
+    iban: 'AZ12TEST00000000001234567890',
     fileName: 'x.xlsx',
     fileHash: 'c'.repeat(64),
     lines: [line(1, '1730'), line(2, '1000')],

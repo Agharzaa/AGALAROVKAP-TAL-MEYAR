@@ -11,10 +11,10 @@ import { fixture, type Cmd } from './fixture.js';
 
 type F = ReturnType<typeof fixture>;
 type RuleCmd = Extract<Cmd, { type: 'rule.save' }>;
-const IBAN = 'AZ12AIIB38060019441234567890';
+const IBAN = 'AZ12TEST00000000001234567890';
 
 function setup(f: F) {
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
   const account = f.bankAccount(bank, IBAN, '223.01', 'AZN', 'Kapital');
   const landlord = f.partner('İcarə MMC', '1700000003');
   const lease = f.contract(landlord, 'İ-1', 'purchase');

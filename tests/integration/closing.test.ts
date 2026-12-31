@@ -205,11 +205,11 @@ function confirm(f: F, documents: Partial<EqDocumentInputDto>[]) {
 
 test('A3: purchase VAT offset — the paid share 241 → 521.01 (2026-11-01 §9), unpaid stays', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const capitalIn = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
-  const bankK = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bankK = f.bankAccount(kapital, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const supplier = f.partner('Təchizat ASC', '1700000002');
   const other = f.partner('Xidmət MMC', '1700000003');
   const person = f.partner('Fərdi Sahibkar', '1700000012', 'individual');
@@ -362,7 +362,7 @@ test('A4: months close in order; only the last one is cancelled, by storno, and 
 
 test('A5: a blocking check stops the closing — nothing is written', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const fees = f.item('expenseItem', 'Bank xidmətləri');
@@ -373,7 +373,7 @@ test('A5: a blocking check stops the closing — nothing is written', (t) => {
     source: 'manual',
     rates: [{ currency: 'USD', rate: '1.7' }],
   });
-  const usd = f.bankAccount(kapital, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const usd = f.bankAccount(kapital, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   f.bank('in', '2026-09-01', usd, [f.bankLine('301', [founder, capital], '1000')]);
   // A manual operation takes the cashbox below zero on the 20th.
   const box = f.cashbox();
@@ -447,7 +447,7 @@ test('A6: December closes the year — the profit tax (stage 9d), then 341 → 3
 
 test('revaluation is a step: the YQ- document is posted by the closing and stays after cancelling', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   const rates = (date: string, rate: string) =>
@@ -460,7 +460,7 @@ test('revaluation is a step: the YQ- document is posted by the closing and stays
     });
   rates('2026-09-01', '1.7');
   rates('2026-09-30', '1.71');
-  const usd = f.bankAccount(kapital, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const usd = f.bankAccount(kapital, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   f.bank('in', '2026-09-01', usd, [f.bankLine('301', [founder, capital], '1000')]);
   const v = view(f, '2026-09');
   assert.equal(
@@ -497,10 +497,10 @@ test('revaluation is a step: the YQ- document is posted by the closing and stays
 
 test('warnings are read and acknowledged; they are kept with the closing', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const cs = f.contract(customer, 'S-1', 'sale');
-  const bankK = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890');
+  const bankK = f.bankAccount(kapital, 'AZ12TEST00000000001234567890');
   const service = f.item('incomeType', 'Xidmət satışı');
   const L = f.line;
   // A debt and an advance of the same contract: the advance was not offset.
@@ -563,7 +563,7 @@ test('audit: a step of more than 2000 lines is posted in several entries, not re
 
 test('audit: a revaluation the closing took back reads "storno edildi" once the month is closed', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
   const founder = f.partner('Təsisçi', '', 'individual');
   const capital = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
   for (const [date, rate] of [
@@ -577,7 +577,7 @@ test('audit: a revaluation the closing took back reads "storno edildi" once the 
       source: 'manual',
       rates: [{ currency: 'USD', rate }],
     });
-  const usd = f.bankAccount(kapital, 'AZ12AIIB38060019449999999901', '223.02', 'USD', 'USD');
+  const usd = f.bankAccount(kapital, 'AZ12TEST00000000009999999901', '223.02', 'USD', 'USD');
   const doc = f.bank('in', '2026-09-01', usd, [f.bankLine('301', [founder, capital], '1000')]);
   f.exec({ type: 'revaluation.post', companyId: f.companyId, month: '2026-09' });
   // The money was never there: with the document cancelled the revaluation has nothing to revalue.
@@ -656,11 +656,11 @@ test('the closing form opens on the first month not closed: the first posting af
 
 test('audit 2026-10-25: the VAT offset never exceeds the VAT of the confirmed e-qaimə', (t) => {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const capitalIn = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
-  const bankK = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bankK = f.bankAccount(kapital, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const supplier = f.partner('Təchizat ASC', '1700000002');
   const c1 = f.contract(supplier, 'P-1', 'purchase');
   const paper = f.product('Kağız A4', 'qutu');

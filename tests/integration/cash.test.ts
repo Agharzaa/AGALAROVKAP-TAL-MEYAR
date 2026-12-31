@@ -61,7 +61,7 @@ const book = (f: F, cashboxId: string, from = '2026-09-01', to = '2026-09-30') =
 
 function setup(f: F) {
   const box = f.cashbox();
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const customer = f.partner('Alıcı MMC', '1700000001');
   const supplier = f.partner('Təchizat ASC', '1700000002');
   const c7 = f.contract(customer, '7', 'sale');
@@ -71,7 +71,7 @@ function setup(f: F) {
   const employee = f.exec({
     type: 'employee.save',
     companyId: f.companyId,
-    name: 'Kassir Əliyev',
+    name: 'Kassir Nümunəyev',
     position: '',
     fin: '',
     archived: false,
@@ -85,7 +85,7 @@ test('K1: cash orders — Dt/Kt, invoice matching, advance, accountable person, 
   const L = f.bankLine;
   // The founder brings cash; a supplier is paid, a customer pays more than it owes.
   const capital = f.cash('in', '2026-09-01', s.box, [L('301', [s.founder, s.capitalIn], '5000')], {
-    counterpartyName: 'Ağarza Ağalarov',
+    counterpartyName: 'Sınaq Təsisçi',
     basis: 'Nizamnamə kapitalına qoyuluş',
   });
   assert.equal(capital.number, 'KMO-000001');
@@ -212,8 +212,8 @@ test('K2: the cash balance is never negative on any day; closed period', (t) => 
 test('K3: cash from the bank through 222.01 — two documents, 222.01 back to zero', (t) => {
   const f = fixture(t);
   const s = setup(f);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const acc = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const acc = f.bankAccount(kapital, 'AZ12TEST00000000001234567890');
   f.bank('in', '2026-09-01', acc, [f.bankLine('301', [s.founder, s.capitalIn], '5000')]);
   f.bank('out', '2026-09-10', acc, [f.bankLine('222.01', [], '1000')], {
     purpose: 'Kassaya nağd pul',

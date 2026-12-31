@@ -6,7 +6,7 @@ Status: **təsdiqlənib** (26.10.2026). Cavablar və qərarlar — `docs/QERARLA
 
 ## 1. Məqsəd və sərhəd
 
-İndi əsas vəsait (maşın, avadanlıq) alış qaiməsi ilə 113-ə düşür və orada qalır. İstismara vermə, amortizasiya və silinmə yoxdur. Mühasib bunları əl ilə əməliyyatla yazmalıdır, amortizasiyanı da hər ay özü hesablamalıdır. MG Transport-un əsas aktivi nəqliyyat vasitələridir, ona görə amortizasiya hər ay xərcə düşməlidir.
+İndi əsas vəsait (maşın, avadanlıq) alış qaiməsi ilə 113-ə düşür və orada qalır. İstismara vermə, amortizasiya və silinmə yoxdur. Mühasib bunları əl ilə əməliyyatla yazmalıdır, amortizasiyanı da hər ay özü hesablamalıdır. Nümunə Daşıma-nın əsas aktivi nəqliyyat vasitələridir, ona görə amortizasiya hər ay xərcə düşməlidir.
 
 **Mərhələyə daxildir:**
 
@@ -205,7 +205,7 @@ Hər sual üçün tövsiyə verilib. Son qərar sizindir.
    - bina — 240 ay;
    - digər — 60 ay.
      Uyğundurmu?
-5. **Amortizasiyanın xərc hesabı MG Transport üçün.**
+5. **Amortizasiyanın xərc hesabı Nümunə Daşıma üçün.**
    - Tövsiyə: daşıma maşınları → 701 (satışın maya dəyəri, "Əsas nomenklatura qrupu", xərc maddəsi "Amortizasiya"), çünki xidmətin maya dəyəridir.
    - Ofis avadanlığı → 721.
    - Alternativ: hamısı 721 (e-qaimələrdə olduğu kimi).
@@ -215,6 +215,6 @@ Hər sual üçün tövsiyə verilib. Son qərar sizindir.
    - Mühasibin təsdiqi lazımdır.
 7. **Modernizasiya / əsaslı təmir** (dəyərin artırılması) bu mərhələyə lazımdırmı? Tövsiyə: xeyr, sonra.
 8. **Mövcud vəsaitlər.**
-   - MG Transport-un artıq istifadədə olan maşınları varmı?
+   - Nümunə Daşıma-nın artıq istifadədə olan maşınları varmı?
    - Varsa, başlanğıc qalıqları siz daxil edirsiniz, yoxsa Excel-dən yükləmə lazımdır? Excel üçün sütunlar: ad, inv. nömrə, dövlət nömrəsi, ilkin dəyər, yığılmış amortizasiya, qalan ay.
    - Tövsiyə: əl ilə forma; 20-dən çoxdursa Excel.

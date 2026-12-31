@@ -38,9 +38,9 @@ const post = (f: F, month: string) =>
 
 test('V3, V4: the quarter month by month — bases, contributions, the books and the employees', (t) => {
   const f = fixture(t);
-  employee(f, 'Sürücü Məmmədov', { fin: '5AAA111', tabNo: '001' });
-  employee(f, 'Mühasib Əliyeva', { salary: '2000', expenseAccount: '721', expenseSk: [] });
-  employee(f, 'Direktor Həsənov', {
+  employee(f, 'Sürücü Sınaqov', { fin: '5AAA111', tabNo: '001' });
+  employee(f, 'Mühasib Nümunəyeva', { salary: '2000', expenseAccount: '721', expenseSk: [] });
+  employee(f, 'Direktor Misalov', {
     fin: '5BBB222',
     salary: '9000',
     expenseAccount: '721',
@@ -65,11 +65,11 @@ test('V3, V4: the quarter month by month — bases, contributions, the books and
   // The books: accrued by the payroll documents, nothing paid yet, owed at the end.
   assert.deepEqual(figures(v, 'l:521.03'), ['0.00', '2529.00', '0.00', '2529.00']);
   assert.ok(!v.checks.some((c) => /fərq var/.test(c.text)), JSON.stringify(v.checks));
-  assert.ok(v.checks.some((c) => /FİN-i yazılmayan işçilər.*Mühasib Əliyeva/.test(c.text)));
+  assert.ok(v.checks.some((c) => /FİN-i yazılmayan işçilər.*Mühasib Nümunəyeva/.test(c.text)));
   assert.ok(!v.checks.some((c) => /11%/.test(c.text)), 'the 2026 set has the third bracket');
   const appendix = v.appendices[0]!;
   assert.equal(appendix.rows.length, 9);
-  const director = appendix.rows.find((r) => r[1] === 'Direktor Həsənov' && r[3] === '2026-10')!;
+  const director = appendix.rows.find((r) => r[1] === 'Direktor Misalov' && r[3] === '2026-10')!;
   // Income, income tax, DSMF 886 + 1 324, unemployment 45 + 45, medical (50 + 32,50) × 2.
   assert.deepEqual(director.slice(4), ['9000.00', '765.00', '2210.00', '90.00', '165.00']);
   assert.throws(() => declaration(f, 'payroll', '2026-Q5'), /Rüb düzgün deyil/);

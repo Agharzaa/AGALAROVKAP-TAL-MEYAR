@@ -52,8 +52,8 @@ const detail = (f: F, id: string) =>
 
 /** The §9 driver (1 000, 701) and an office worker (2 000, 721). */
 function staff(f: F) {
-  const driver = employee(f, 'Sürücü Məmmədov', { tabNo: '001', position: 'Sürücü' });
-  const office = employee(f, 'Mühasib Əliyeva', {
+  const driver = employee(f, 'Sürücü Sınaqov', { tabNo: '001', position: 'Sürücü' });
+  const office = employee(f, 'Mühasib Nümunəyeva', {
     tabNo: '002',
     salary: '2000',
     expenseAccount: '721',
@@ -69,8 +69,8 @@ test('Ə3: the month payroll — gross to 701 / 721, withheld to 521.03 / 522.xx
   assert.deepEqual(
     lines.map((l) => [l.name, l.salary]),
     [
-      ['Sürücü Məmmədov', '1000.00'],
-      ['Mühasib Əliyeva', '2000.00'],
+      ['Sürücü Sınaqov', '1000.00'],
+      ['Mühasib Nümunəyeva', '2000.00'],
     ],
   );
   const doc = payroll(f, '2026-10', lines);
@@ -79,8 +79,8 @@ test('Ə3: the month payroll — gross to 701 / 721, withheld to 521.03 / 522.xx
   assert.deepEqual(
     d.lines.map((l) => [l.name, l.gross, l.incomeTax, l.dsmfEmployee, l.net, l.dsmfEmployer]),
     [
-      ['Sürücü Məmmədov', '1000.00', '24.00', '86.00', '865.00', '164.00'],
-      ['Mühasib Əliyeva', '2000.00', '54.00', '186.00', '1710.00', '314.00'],
+      ['Sürücü Sınaqov', '1000.00', '24.00', '86.00', '865.00', '164.00'],
+      ['Mühasib Nümunəyeva', '2000.00', '54.00', '186.00', '1710.00', '314.00'],
     ],
   );
   assert.deepEqual([d.gross, d.net, d.employees, d.date], ['3000.00', '2575.00', 2, '2026-10-31']);

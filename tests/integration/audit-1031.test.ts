@@ -85,8 +85,8 @@ function setup(t: Parameters<typeof fixture>[0]) {
   const bankP = f.partner('Test Bank ASC', '9900000001');
   const founder = f.partner('Test Təsisçi', '', 'individual');
   const capitalIn = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
-  const bankK = f.bankAccount(bankP, 'AZ12TEST38060019441234567890', '223.01', 'AZN', 'Cari');
-  const deposit = f.bankAccount(bankP, 'AZ77TEST38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bankK = f.bankAccount(bankP, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Cari');
+  const deposit = f.bankAccount(bankP, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const supplier = f.partner('Nümunə Təchizat MMC', '1700000099');
   const contract = f.contract(supplier, 'P-9', 'purchase');
   const good = f.product('Nümunə mal', 'ədəd');
@@ -187,7 +187,7 @@ test('D4: a VAT-item line placed before the net line leaves part of the net paym
 test('D5: a foreign counterparty IBAN typed on import is dropped (regex "d{2}" instead of "\\d{2}")', (t) => {
   const f = fixture(t);
   const bankP = f.partner('Test Bank ASC', '9900000001');
-  const iban = 'AZ12TEST38060019441234567890';
+  const iban = 'AZ12TEST00000000001234567890';
   f.bankAccount(bankP, iban, '223.01', 'AZN', 'Cari');
   const line: StatementLineInput = {
     row: 2,
@@ -197,7 +197,7 @@ test('D5: a foreign counterparty IBAN typed on import is dropped (regex "d{2}" i
     reference: 'R-1',
     counterparty: 'FOREIGN SAMPLE LTD',
     counterpartyTaxId: '',
-    counterpartyIban: 'TR330006100519786457841326',
+    counterpartyIban: 'TR000000000000000000000002',
     purpose: 'invoice 1',
   };
   f.exec({
@@ -209,19 +209,19 @@ test('D5: a foreign counterparty IBAN typed on import is dropped (regex "d{2}" i
     lines: [line],
   });
   const stored = f.db.get('SELECT counterparty_iban FROM statement_lines')!.counterparty_iban;
-  assert.equal(stored, 'TR330006100519786457841326');
+  assert.equal(stored, 'TR000000000000000000000002');
 });
 
 test('D6: fuzzy name matching takes a different individual (other patronymic) for the partner', () => {
-  const byKey = new Map([[partnerNameKey('Məmmədov Elçin Vaqif oğlu'), 'P1']]);
-  assert.equal(partnerByName('MAMMADOV ELCHIN ALI OGLU', byKey), undefined);
-  const byKey2 = new Map([[partnerNameKey('"Kaspi Trans Servis" MMC'), 'P2']]);
-  assert.equal(partnerByName('KASPI TRANS LOGISTIKA LLC', byKey2), undefined);
+  const byKey = new Map([[partnerNameKey('Nümunəzadə Elçin Vaqif oğlu'), 'P1']]);
+  assert.equal(partnerByName('NUMUNAZADA ELCHIN ALI OGLU', byKey), undefined);
+  const byKey2 = new Map([[partnerNameKey('"Sınaq Trans Servis" MMC'), 'P2']]);
+  assert.equal(partnerByName('SINAQ TRANS LOGISTIKA LLC', byKey2), undefined);
   // The right one still found: shortened, in Latin letters, without the legal form.
   const byKey3 = new Map([
-    [partnerNameKey('"ŞƏRQ DAŞIMA XİDMƏTLƏRİ" Məhdud Məsuliyyətli Cəmiyyəti'), 'P3'],
+    [partnerNameKey('"ŞƏRTİ DAŞIMA XİDMƏTLƏRİ" Məhdud Məsuliyyətli Cəmiyyəti'), 'P3'],
   ]);
-  assert.equal(partnerByName('SHARQ DASHIMA XIDMATLARI MMC', byKey3), 'P3');
+  assert.equal(partnerByName('SHARTI DASHIMA XIDMATLARI MMC', byKey3), 'P3');
 });
 
 test('order: a prepayment typed after its invoice is offset by the invoice (543 → 211)', (t) => {

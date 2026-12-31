@@ -6,7 +6,7 @@ Status: **təsdiqlənib** (27.10.2026; bütün suallarda tövsiyə). Qərarlar �
 
 ## 1. Məqsəd və sərhəd
 
-İndi əmək haqqı əl ilə əməliyyatla yazılır: mühasib hər işçinin gəlir vergisini, DSMF-ni, işsizlik və tibbi sığortanı özü hesablayır. MG Transport-da sürücülər və ofis işçiləri var, hesablama hər ay təkrarlanır və 2026-dan dərəcələr pilləlidir (gəlir vergisi 3 / 10 / 14%, tibbi sığorta 2 / 0,5%) — əl ilə səhv ehtimalı böyükdür.
+İndi əmək haqqı əl ilə əməliyyatla yazılır: mühasib hər işçinin gəlir vergisini, DSMF-ni, işsizlik və tibbi sığortanı özü hesablayır. Nümunə Daşıma-da sürücülər və ofis işçiləri var, hesablama hər ay təkrarlanır və 2026-dan dərəcələr pilləlidir (gəlir vergisi 3 / 10 / 14%, tibbi sığorta 2 / 0,5%) — əl ilə səhv ehtimalı böyükdür.
 
 **Mərhələyə daxildir:**
 
@@ -120,7 +120,7 @@ Sürücü, əmək haqqı 1 000,00 ₼, oktyabr 2026, 701:
 ## 11. Açıq suallar (istifadəçi və mühasib)
 
 1. **2026 dərəcələri.** Mənbələr fərqlidir (xüsusilə tibbi sığortanın 2 500 həddi və 8 000-dən yuxarı DSMF). Tövsiyə: §5-dəki dəyərlər başlanğıc kimi, mühasib taxes.gov.az / DSMF ilə təsdiq edir; dəyişsə — yalnız cədvəl.
-2. **İşçilər.** MG Transport-da neçə işçi var, neçəsi sürücüdür? Xidmət müqaviləsi ilə işləyən varmı (522.02, gəlir vergisi fərqli)?
+2. **İşçilər.** Nümunə Daşıma-da neçə işçi var, neçəsi sürücüdür? Xidmət müqaviləsi ilə işləyən varmı (522.02, gəlir vergisi fərqli)?
 3. **Xərc hesabı:** sürücülər → 701 ("Əsas nomenklatura qrupu"), ofis → 721. Uyğundurmu?
 4. **Mükafat və tutulmalar** bu mərhələdə sərbəst məbləğ sətirləri kimi kifayətdirmi? (Tövsiyə: bəli.)
 5. **Avans** (ayın ortasında ödəniş) varmı? Varsa, 533-də işçinin debet qalığı kimi qalır, ay sonu hesablama ilə bağlanır — ayrıca sənəd lazım deyil.

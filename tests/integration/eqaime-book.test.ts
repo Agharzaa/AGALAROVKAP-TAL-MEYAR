@@ -183,7 +183,7 @@ function setup(f: F) {
   const supplier = f.partner('Kağız Təchizat MMC', SUPPLIER);
   const buyer = f.partner('Alıcı MMC', BUYER);
   const telecom = f.partner('Rabitə ASC', TELECOM);
-  const bankPartner = f.partner('Kapital Bank', '9900003611');
+  const bankPartner = f.partner('Kapital Bank', '9900000011');
   return {
     supplier,
     buyer,
@@ -193,7 +193,7 @@ function setup(f: F) {
     telecomContract: f.contract(telecom, 'R-1', 'purchase'),
     paper: f.product('Kağız A4', 'qutu', 'goods'),
     service: f.product('Rabitə xidməti', 'ay', 'service'),
-    bankAccount: f.bankAccount(bankPartner, 'AZ12AIIB38060019441234567890'),
+    bankAccount: f.bankAccount(bankPartner, 'AZ12TEST00000000001234567890'),
     rabite: f.item('expenseItem', 'Rabitə'),
   };
 }
@@ -1584,12 +1584,12 @@ test('2026-10-22: a VAT-inclusive DVX e-qaimə (VAT = gross × 18/118) books its
     f,
     'purchase',
     [
-      // Kaan (real, 11.02.2026): 1 288,00 with VAT → 196,47 VAT; 1 091,53 × 18% would be 196,48.
+      // A made-up example: 702,00 with VAT → 107,08 VAT; 594,92 × 18% would be 107,09.
       doc('MT1', '2026-09-10', TELECOM, {
-        net: '1091.53',
-        vat: '196.47',
-        total: '1288.00',
-        base18: '1091.53',
+        net: '594.92',
+        vat: '107.08',
+        total: '702.00',
+        base18: '594.92',
       }),
       // An ordinary e-qaimə stays on prices without VAT.
       doc('MT2', '2026-09-11', TELECOM, {
@@ -1598,28 +1598,28 @@ test('2026-10-22: a VAT-inclusive DVX e-qaimə (VAT = gross × 18/118) books its
         total: '1180.00',
         base18: '1000.00',
       }),
-      // DVX's own total is a qəpik off (801,70 + 144,31 ≠ 946,00, Kaan 12.01.2026): VAT and the
+      // DVX's own total is a qəpik off (423,74 + 76,27 ≠ 500,00): VAT and the
       // total as DVX has them, the net a qəpik less (the user's decision of 25.10.2026).
       doc('MT3', '2026-09-12', TELECOM, {
-        net: '801.70',
-        vat: '144.31',
-        total: '946.00',
-        base18: '801.70',
+        net: '423.74',
+        vat: '76.27',
+        total: '500.00',
+        base18: '423.74',
       }),
       // Two qəpik off is not rounding: the accountant decides.
       doc('MT4', '2026-09-13', TELECOM, {
-        net: '801.70',
-        vat: '144.31',
-        total: '945.99',
-        base18: '801.70',
+        net: '423.74',
+        vat: '76.27',
+        total: '499.99',
+        base18: '423.74',
       }),
       // A qəpik off with road tax in the total (diesel): booked by hand.
       doc('MT5', '2026-09-14', TELECOM, {
-        net: '305.51',
-        vat: '54.99',
-        total: '385.00',
-        base18: '305.51',
-        roadTax: '24.51',
+        net: '250.10',
+        vat: '45.02',
+        total: '310.00',
+        base18: '250.10',
+        roadTax: '14.89',
       }),
     ],
     'invoices',
@@ -1635,13 +1635,13 @@ test('2026-10-22: a VAT-inclusive DVX e-qaimə (VAT = gross × 18/118) books its
   assert.equal(mt1.pricesIncludeVat, true);
   assert.deepEqual(
     mt1.lines.map((l) => [l.net, l.vat]),
-    [['1091.53', '196.47']],
+    [['594.92', '107.08']],
   );
   assert.equal(inv('MT2').pricesIncludeVat, false);
   const mt3 = inv('MT3');
   assert.deepEqual(
     [mt3.lines.map((l) => [l.net, l.vat]), mt3.total],
-    [[['801.69', '144.31']], '946.00'],
+    [[['423.73', '76.27']], '500.00'],
   );
   // Neither is booked by Meyar.
   for (const n of ['MT4', 'MT5']) assert.equal(byNumber(f, n).invoiceId, '', n);

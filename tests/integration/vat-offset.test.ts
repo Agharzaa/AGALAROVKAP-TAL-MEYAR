@@ -82,11 +82,11 @@ function dvx(f: F, documents: Partial<EqDocumentInputDto>[]) {
 
 function setup(t: Parameters<typeof fixture>[0], kind: 'legal' | 'individual' = 'legal') {
   const f = fixture(t);
-  const kapital = f.partner('Kapital Bank ASC', '9900003611');
-  const founder = f.partner('Ağarza Ağalarov', '', 'individual');
+  const kapital = f.partner('Kapital Bank ASC', '9900000011');
+  const founder = f.partner('Sınaq Təsisçi', '', 'individual');
   const capitalIn = f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş');
-  const bankK = f.bankAccount(kapital, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
-  const deposit = f.bankAccount(kapital, 'AZ77AIIB38060019449999999999', '224.04', 'AZN', 'ƏDV');
+  const bankK = f.bankAccount(kapital, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
+  const deposit = f.bankAccount(kapital, 'AZ77TEST00000000009999999999', '224.04', 'AZN', 'ƏDV');
   const supplier = f.partner('Təkər Sahibkar', '1700000012', kind);
   const contract = f.contract(supplier, 'P-1', 'purchase');
   const tyre = f.product('Təkər', 'ədəd');
@@ -490,12 +490,12 @@ test('2026-11-01: VAT paid from the current account to the Treasury VAT deposit 
   f.exec({
     type: 'statement.import',
     companyId: f.companyId,
-    iban: 'AZ12AIIB38060019441234567890',
+    iban: 'AZ12TEST00000000001234567890',
     fileName: 'cixaris.xlsx',
     fileHash: 'c'.repeat(64),
     lines: [
       line('5000.00', 'AZ55TEST00000000000000000055', 1),
-      line('900.00', 'AZ48CTRE00000000000000014001', 2),
+      line('900.00', 'AZ00CTRE00000000000000014001', 2),
     ],
   });
   const importId = String(f.db.get('SELECT id FROM statement_imports')!.id);

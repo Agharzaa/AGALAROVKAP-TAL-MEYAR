@@ -205,8 +205,8 @@ test('Ə12: sick leave — four quarters over their days; 14 days by the employe
 test('Ə13 / Ə15: a deduction to 538, the payment, the payslip, settlements and taxes', (t) => {
   const f = fixture(t);
   const driver = employee(f, 'Sürücü');
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  const account = f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  const account = f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
   const founder = f.partner('Təsisçi', '', 'individual');
   f.bank('in', '2026-08-31', account, [
     f.bankLine('301', [founder, f.item('capitalChange', 'Nizamnamə kapitalına qoyuluş')], '5000'),
@@ -289,10 +289,10 @@ test('Ə13 / Ə15: a deduction to 538, the payment, the payslip, settlements and
 
 test('Ə14: a salary row of the bank statement finds the employee by FİN or by name', (t) => {
   const f = fixture(t);
-  const driver = employee(f, 'Məmmədov Elvin', { fin: '5ABC123' });
-  const office = employee(f, 'Əliyeva Günay', { expenseAccount: '721', expenseSk: [] });
-  const bank = f.partner('Kapital Bank ASC', '9900003611');
-  f.bankAccount(bank, 'AZ12AIIB38060019441234567890', '223.01', 'AZN', 'Kapital');
+  const driver = employee(f, 'Sınaqov Elvin', { fin: '5ABC123' });
+  const office = employee(f, 'Nümunəyeva Günay', { expenseAccount: '721', expenseSk: [] });
+  const bank = f.partner('Kapital Bank ASC', '9900000011');
+  f.bankAccount(bank, 'AZ12TEST00000000001234567890', '223.01', 'AZN', 'Kapital');
   const line = (row: number, counterparty: string, purpose: string) => ({
     row,
     date: '2026-11-05',
@@ -307,12 +307,12 @@ test('Ə14: a salary row of the bank statement finds the employee by FİN or by 
   const imp = run(f, {
     type: 'statement.import',
     companyId: f.companyId,
-    iban: 'AZ12AIIB38060019441234567890',
+    iban: 'AZ12TEST00000000001234567890',
     fileName: 'x.xlsx',
     fileHash: 'b'.repeat(64),
     lines: [
       line(1, 'Kart hesabı', 'Oktyabr ayı üçün əmək haqqı, FİN 5ABC123'),
-      line(2, 'ƏLİYEVA GÜNAY', 'Əmək haqqı oktyabr'),
+      line(2, 'NÜMUNƏYEVA GÜNAY', 'Əmək haqqı oktyabr'),
       line(3, 'Kart hesabı', 'Əmək haqqı (siyahı ilə)'),
     ],
   });
@@ -325,7 +325,7 @@ test('Ə14: a salary row of the bank statement finds the employee by FİN or by 
       ['533', []],
     ],
   );
-  assert.match(String(v.lines[0]!.proposal?.reason), /İşçi: Məmmədov Elvin \(FİN 5ABC123\)/);
+  assert.match(String(v.lines[0]!.proposal?.reason), /İşçi: Sınaqov Elvin \(FİN 5ABC123\)/);
   assert.match(String(v.lines[2]!.proposal?.reason), /İşçi tanınmadı/);
 });
 
